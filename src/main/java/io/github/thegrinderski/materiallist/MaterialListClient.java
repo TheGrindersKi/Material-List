@@ -35,6 +35,15 @@ public class MaterialListClient implements ClientModInitializer {
 	private static KeyMapping hudKey;
 	private static KeyMapping calcKey;
 
+	/** Taste zum Verknuepfen der Kiste unter dem Fadenkreuz (auch fuer Tests). */
+	public static KeyMapping linkKey() {
+		return linkKey;
+	}
+
+	public static KeyMapping openKey() {
+		return openKey;
+	}
+
 	@Override
 	public void onInitializeClient() {
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));

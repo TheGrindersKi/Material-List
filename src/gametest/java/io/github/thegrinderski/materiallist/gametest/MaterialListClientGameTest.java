@@ -1,0 +1,152 @@
+package io.github.thegrinderski.materiallist.gametest;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.thegrinderski.materiallist.ItemNames;
+import io.github.thegrinderski.materiallist.MaterialListClient;
+import io.github.thegrinderski.materiallist.ModState;
+import io.github.thegrinderski.materiallist.core.MaterialProject;
+import io.github.thegrinderski.materiallist.ui.CalculatorScreen;
+import io.github.thegrinderski.materiallist.ui.ImportScreen;
+import io.github.thegrinderski.materiallist.ui.MainScreen;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.BlockPos;
+
+/**
+ * Ende-zu-Ende-Test im echten Spiel: Liste importieren, Kisten verknuepfen, Inhalt zaehlen,
+ * und von allen Fenstern Screenshots machen.
+ */
+@SuppressWarnings("UnstableApiUsage")
+public class MaterialListClientGameTest implements FabricClientGameTest {
+	private static final String CSV = String.join("\n",
+			"\"Item\",\"Total\",\"Missing\",\"Available\",\"Total (sb)\",\"Missing (sb)\"",
+			"\"Bruchstein\",3500,3500,0,\"2,03 SB\",\"2,03 SB\"",
+			"\"Laterne\",48,48,0,\"0,06 SB\",\"0,06 SB\"",
+			"\"Oak Planks\",640,640,0,\"0,37 SB\",\"0,37 SB\"",
+			"\"Glas\",200,200,0,\"0,12 SB\",\"0,12 SB\"",
+			"\"Stone Bricks\",1200,1200,0,\"0,69 SB\",\"0,69 SB\"",
+			"\"Torch\",64,64,0,\"0,04 SB\",\"0,04 SB\"",
+			"\"Fantasieblock\",10,10,0,\"0,01 SB\",\"0,01 SB\"",
+			"");
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		context.getInput().resizeWindow(1280, 720);
+		try (TestSingleplayerContext sp = context.worldBuilder().create()) {
+			sp.getConnection().waitForChunksRender();
+			TestServerContext server = sp.getServer();
+			server.runCommand("gamerule doDaylightCycle false");
+			server.runCommand("time set noon");
+			server.runCommand("fill -6 99 -6 6 99 6 minecraft:smooth_stone");
+			server.runCommand("fill -6 100 -6 6 104 6 minecraft:air");
+			server.runCommand("setblock 0 100 3 minecraft:chest[facing=north]");
+			server.runCommand("setblock 2 100 3 minecraft:barrel[facing=up]");
+			server.runCommand("item replace block 0 100 3 container.0 with minecraft:cobblestone 64");
+			server.runCommand("item replace block 0 100 3 container.1 with minecraft:cobblestone 64");
+			server.runCommand("item replace block 0 100 3 container.2 with minecraft:shulker_box[minecraft:container=[{slot:0,item:{id:\"minecraft:lantern\",count:32}},{slot:1,item:{id:\"minecraft:cobblestone\",count:64}}]]");
+			server.runCommand("item replace block 2 100 3 container.0 with minecraft:oak_planks 20");
+			server.runCommand("tp @a 1 100 0 0 30");
+			server.runCommand("give @a minecraft:glass 64");
+			server.runCommand("give @a minecraft:stone_bricks 32");
+			context.waitTicks(40);
+
+			// 1) Leeres Hauptfenster
+			context.setScreen(() -> new MainScreen(null));
+			context.waitTicks(5);
+			context.takeScreenshot("01-main-empty");
+
+			// 2) Import ueber das Import-Fenster
+			Path file = context.computeOnClient(mc -> {
+				Path dir = ModState.configDir().resolve("import");
+				Files.createDirectories(dir);
+				Path f = dir.resolve("bahnhof-dach.csv");
+				Files.writeString(f, CSV);
+				return f;
+			});
+			context.setScreen(() -> new ImportScreen(new MainScreen(null), file));
+			context.waitTicks(5);
+			context.takeScreenshot("02-import-preview");
+			context.clickScreenButton("materiallist.button.do_import");
+			context.waitForScreen(MainScreen.class);
+			context.waitTicks(5);
+			context.takeScreenshot("03-main-imported");
+			context.setScreen(() -> null);
+
+			String resolved = context.computeOnClient(mc -> {
+				MaterialProject p = ModState.store().active();
+				StringBuilder sb = new StringBuilder();
+				p.requirements.forEach(r -> sb.append(r.name).append(" -> ").append(r.itemId).append("; "));
+				return sb.toString();
+			});
+			MaterialListClient.LOGGER.info("GAMETEST Namen: {}", resolved);
+			check(resolved.contains("Oak Planks -> minecraft:oak_planks"), "englischer Name nicht erkannt: " + resolved);
+			check(resolved.contains("Fantasieblock -> null"), "Fantasieblock sollte unbekannt sein");
+
+			// 3) Kiste per Taste verknuepfen
+			context.getInput().lookAt(new BlockPos(0, 100, 3));
+			context.waitTicks(2);
+			context.getInput().pressKey(MaterialListClient.linkKey());
+			context.waitTicks(2);
+
+			// 4) Kiste oeffnen: Seitenpanel, Zaehlen inkl. Shulker-Inhalt
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>);
+			context.waitTicks(20);
+			context.takeScreenshot("04-chest-panel");
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitFor(mc -> mc.gui.screen() == null);
+
+			// 5) Fass oeffnen und ueber den Knopf im Panel verknuepfen
+			context.getInput().lookAt(new BlockPos(2, 100, 3));
+			context.waitTicks(2);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>);
+			context.waitTicks(10);
+			context.takeScreenshot("05-barrel-before-link");
+			context.clickScreenButton("materiallist.panel.link");
+			context.waitTicks(10);
+			context.takeScreenshot("06-barrel-linked");
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitFor(mc -> mc.gui.screen() == null);
+
+			long cobble = context.computeOnClient(mc -> ModState.store().active().collected("minecraft:cobblestone"));
+			long lantern = context.computeOnClient(mc -> ModState.store().active().collected("minecraft:lantern"));
+			long planks = context.computeOnClient(mc -> ModState.store().active().collected("minecraft:oak_planks"));
+			MaterialListClient.LOGGER.info("GAMETEST Zaehlung: cobble={} lantern={} planks={}", cobble, lantern, planks);
+			check(cobble == 192, "Bruchstein sollte 192 sein (2 Stacks + 1 Stack in Shulker), ist " + cobble);
+			check(lantern == 32, "Laternen in Shulker sollten 32 sein, ist " + lantern);
+			check(planks == 20, "Bretter im Fass sollten 20 sein, ist " + planks);
+
+			// 6) HUD und Kisten-Markierung in der Welt
+			context.getInput().lookAt(new BlockPos(1, 100, 4));
+			context.waitTicks(10);
+			context.takeScreenshot("07-world-hud-highlight");
+
+			// 7) Hauptfenster mit Fortschritt und Tooltip
+			context.setScreen(() -> new MainScreen(null));
+			context.waitTicks(5);
+			context.takeScreenshot("08-main-progress");
+
+			// 8) Rechner
+			context.setScreen(() -> new CalculatorScreen(null, 3308, "minecraft:cobblestone"));
+			context.waitTicks(5);
+			context.takeScreenshot("09-calculator");
+			context.setScreen(() -> null);
+
+			// 9) Speichern und Laden
+			context.runOnClient(mc -> ModState.saveNow());
+			check(context.computeOnClient(mc -> ItemNames.index().size()) > 1000, "Namensindex zu klein");
+		}
+	}
+
+	private static void check(boolean ok, String message) {
+		if (!ok) {
+			throw new AssertionError(message);
+		}
+	}
+}

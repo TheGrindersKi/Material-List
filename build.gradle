@@ -43,3 +43,14 @@ java {
 test {
 	useJUnitPlatform()
 }
+
+// Client-Gametests: startet ein echtes Minecraft (in CI ohne Bildschirm), testet die Mod und macht Screenshots.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "materiallist-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true // Zustimmung zur Minecraft-EULA, nur fuer die Testlaeufe
+	}
+}

@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "materiallist-gametest",
+	"version": "1.0.0",
+	"name": "Material List Gametest",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"io.github.thegrinderski.materiallist.gametest.MaterialListClientGameTest"
+		]
+	},
+	"depends": {
+		"materiallist": "*"
+	}
+}
