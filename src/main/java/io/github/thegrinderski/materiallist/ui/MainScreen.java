@@ -1,0 +1,396 @@
+package io.github.thegrinderski.materiallist.ui;
+
+import io.github.thegrinderski.materiallist.ModState;
+import io.github.thegrinderski.materiallist.core.MaterialProject;
+import io.github.thegrinderski.materiallist.core.ProjectStore;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+
+/**
+ * Hauptfenster: links alle Listen, rechts die Items der gewaehlten Liste mit Fortschritt.
+ */
+public class MainScreen extends Screen {
+	private static final int ROW_H = 20;
+	private static final int LIST_ROW_H = 30;
+
+	private final Screen parent;
+	private String search = "";
+	private Rows.Filter filter = Rows.Filter.ALL;
+	private Rows.Sort sort = Rows.Sort.MISSING;
+	private int scroll;
+	private int listScroll;
+	private boolean confirmDelete;
+	private List<Rows.Row> rows = new ArrayList<>();
+
+	// Layout
+	private int leftX;
+	private int leftW;
+	private int rightX;
+	private int rightW;
+	private int top;
+	private int bottom;
+	private int tableY;
+
+	public MainScreen(Screen parent) {
+		super(Component.translatable("materiallist.title"));
+		this.parent = parent;
+	}
+
+	private ProjectStore store() {
+		return ModState.store();
+	}
+
+	@Override
+	protected void init() {
+		leftX = 8;
+		leftW = Math.max(120, Math.min(180, width / 4));
+		rightX = leftX + leftW + 8;
+		rightW = width - rightX - 8;
+		top = 24;
+		bottom = height - 30;
+		tableY = top + 70;
+
+		MaterialProject active = store().active();
+		int bw = (leftW - 4) / 2;
+		int by = bottom - 44;
+		addRenderableWidget(Button.builder(Component.translatable("materiallist.button.import"), b -> minecraft.gui.setScreen(new ImportScreen(this)))
+				.bounds(leftX, by, leftW, 20).tooltip(Tooltip.create(Component.translatable("materiallist.tooltip.import"))).build());
+		Button rename = addRenderableWidget(Button.builder(Component.translatable("materiallist.button.rename"), b -> {
+			if (store().active() != null) {
+				minecraft.gui.setScreen(new RenameScreen(this, store().active()));
+			}
+		}).bounds(leftX, by + 24, bw, 20).build());
+		Button delete = addRenderableWidget(Button.builder(Component.translatable(confirmDelete ? "materiallist.button.delete_confirm" : "materiallist.button.delete"), b -> {
+			MaterialProject p = store().active();
+			if (p == null) {
+				return;
+			}
+			if (!confirmDelete) {
+				confirmDelete = true;
+			} else {
+				store().remove(p);
+				ModState.markDirty();
+				confirmDelete = false;
+				scroll = 0;
+			}
+			rebuildWidgets();
+		}).bounds(leftX + bw + 4, by + 24, bw, 20).build());
+		rename.active = active != null;
+		delete.active = active != null;
+
+		// Suche, Filter, Sortierung, Rechner
+		int cy = top + 46;
+		int searchW = Math.max(80, Math.min(160, rightW - 3 * 94));
+		EditBox searchBox = new EditBox(font, rightX, cy, searchW, 18, Component.translatable("materiallist.search"));
+		searchBox.setHint(Component.translatable("materiallist.search"));
+		searchBox.setValue(search);
+		searchBox.setResponder(s -> {
+			search = s;
+			scroll = 0;
+			refreshRows();
+		});
+		addRenderableWidget(searchBox);
+		int x = rightX + searchW + 4;
+		addRenderableWidget(Button.builder(filterLabel(), b -> {
+			filter = Rows.Filter.values()[(filter.ordinal() + 1) % Rows.Filter.values().length];
+			b.setMessage(filterLabel());
+			scroll = 0;
+			refreshRows();
+		}).bounds(x, cy - 1, 90, 20).build());
+		addRenderableWidget(Button.builder(sortLabel(), b -> {
+			sort = Rows.Sort.values()[(sort.ordinal() + 1) % Rows.Sort.values().length];
+			b.setMessage(sortLabel());
+			refreshRows();
+		}).bounds(x + 94, cy - 1, 90, 20).build());
+		addRenderableWidget(Button.builder(Component.translatable("materiallist.button.calculator"), b -> minecraft.gui.setScreen(new CalculatorScreen(this, 0, null)))
+				.bounds(x + 188, cy - 1, Math.max(60, Math.min(90, rightX + rightW - (x + 188))), 20).build());
+
+		// untere Leiste
+		int fy = height - 26;
+		addRenderableWidget(Button.builder(toggleLabel("materiallist.button.highlight", store().highlightChests), b -> {
+			store().highlightChests = !store().highlightChests;
+			ModState.markDirty();
+			b.setMessage(toggleLabel("materiallist.button.highlight", store().highlightChests));
+		}).bounds(width / 2 - 154, fy, 100, 20).tooltip(Tooltip.create(Component.translatable("materiallist.tooltip.highlight"))).build());
+		addRenderableWidget(Button.builder(toggleLabel("materiallist.button.hud", store().hudVisible), b -> {
+			store().hudVisible = !store().hudVisible;
+			ModState.markDirty();
+			b.setMessage(toggleLabel("materiallist.button.hud", store().hudVisible));
+		}).bounds(width / 2 - 50, fy, 100, 20).build());
+		addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(width / 2 + 54, fy, 100, 20).build());
+
+		refreshRows();
+	}
+
+	private Component filterLabel() {
+		return Component.translatable("materiallist.filter." + filter.name().toLowerCase());
+	}
+
+	private Component sortLabel() {
+		return Component.translatable("materiallist.sort." + sort.name().toLowerCase());
+	}
+
+	private static Component toggleLabel(String key, boolean on) {
+		return Component.translatable(key, Component.translatable(on ? "options.on" : "options.off"));
+	}
+
+	private void refreshRows() {
+		rows = Rows.build(store().active(), search, filter, sort);
+		scroll = Math.max(0, Math.min(scroll, maxScroll()));
+	}
+
+	private int visibleRows() {
+		return Math.max(1, (bottom - (tableY + 14)) / ROW_H);
+	}
+
+	private int maxScroll() {
+		return Math.max(0, rows.size() - visibleRows());
+	}
+
+	private int visibleLists() {
+		return Math.max(1, (bottom - 50 - (top + 16)) / LIST_ROW_H);
+	}
+
+	@Override
+	public void tick() {
+		// Kisten koennen sich waehrend das Fenster offen ist nicht aendern, aber andere Fenster koennten Daten geaendert haben
+		if (minecraft.level != null && minecraft.level.getGameTime() % 20 == 0) {
+			refreshRows();
+		}
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+		g.centeredText(font, title, width / 2, 8, Ui.TEXT);
+		drawLeft(g, mouseX, mouseY);
+		drawRight(g, mouseX, mouseY);
+		super.extractRenderState(g, mouseX, mouseY, a);
+	}
+
+	private void drawLeft(GuiGraphicsExtractor g, int mx, int my) {
+		int h = bottom - top;
+		Ui.panel(g, leftX, top, leftW, h);
+		Ui.header(g, leftX, top, leftW, 14);
+		g.text(font, Component.translatable("materiallist.lists"), leftX + 6, top + 3, Ui.MUTED);
+
+		List<MaterialProject> projects = store().projects;
+		MaterialProject active = store().active();
+		int y = top + 16;
+		int n = visibleLists();
+		listScroll = Math.max(0, Math.min(listScroll, Math.max(0, projects.size() - n)));
+		for (int i = listScroll; i < Math.min(projects.size(), listScroll + n); i++) {
+			MaterialProject p = projects.get(i);
+			boolean sel = p == active;
+			boolean hover = Ui.inside(mx, my, leftX + 2, y, leftW - 4, LIST_ROW_H - 2);
+			if (sel) {
+				g.fill(leftX + 2, y, leftX + leftW - 2, y + LIST_ROW_H - 2, 0x3355C2F0);
+				g.fill(leftX + 2, y, leftX + 4, y + LIST_ROW_H - 2, Ui.ACCENT);
+			} else if (hover) {
+				g.fill(leftX + 2, y, leftX + leftW - 2, y + LIST_ROW_H - 2, Ui.ROW_ALT);
+			}
+			g.text(font, Ui.fit(font, p.name, leftW - 16), leftX + 8, y + 3, sel ? Ui.TEXT : 0xFFD0D6DC);
+			double prog = p.progress();
+			Ui.bar(g, leftX + 8, y + 15, leftW - 50, 6, prog);
+			g.text(font, Ui.percent(prog), leftX + leftW - 38, y + 14, Ui.MUTED);
+			y += LIST_ROW_H;
+		}
+		if (projects.isEmpty()) {
+			int ty = top + 24;
+			for (var line : font.split(Component.translatable("materiallist.no_lists_short"), leftW - 12)) {
+				g.text(font, line, leftX + 6, ty, Ui.MUTED);
+				ty += 10;
+			}
+		}
+	}
+
+	private void drawRight(GuiGraphicsExtractor g, int mx, int my) {
+		int h = bottom - top;
+		Ui.panel(g, rightX, top, rightW, h);
+		MaterialProject p = store().active();
+		if (p == null) {
+			drawEmptyState(g);
+			return;
+		}
+		// Kopf: Name, Kennzahlen, Gesamtfortschritt
+		g.text(font, Ui.fit(font, p.name, rightW - 12), rightX + 6, top + 6, Ui.TEXT);
+		int done = p.completeCount();
+		Component info = Component.translatable("materiallist.info", done, p.requirements.size(), p.chests.size());
+		g.text(font, info, rightX + 6, top + 18, Ui.MUTED);
+		Ui.barWithText(g, font, rightX + 6, top + 30, rightW - 12, 12, p.progress());
+
+		// Tabellenkopf
+		int colName = rightX + 26;
+		int colNeed = rightX + rightW - 190;
+		int colHave = rightX + rightW - 120;
+		int colMiss = rightX + rightW - 50;
+		Ui.header(g, rightX, tableY, rightW, 13);
+		g.text(font, Component.translatable("materiallist.col.item"), colName, tableY + 3, Ui.MUTED);
+		rightText(g, Component.translatable("materiallist.col.needed").getString(), colNeed + 50, tableY + 3, Ui.MUTED);
+		rightText(g, Component.translatable("materiallist.col.have").getString(), colHave + 50, tableY + 3, Ui.MUTED);
+		rightText(g, Component.translatable("materiallist.col.missing").getString(), colMiss + 44, tableY + 3, Ui.MUTED);
+
+		int y0 = tableY + 14;
+		int n = visibleRows();
+		Rows.Row hovered = null;
+		g.enableScissor(rightX + 1, y0, rightX + rightW - 1, bottom - 1);
+		for (int i = scroll; i < Math.min(rows.size(), scroll + n + 1); i++) {
+			Rows.Row r = rows.get(i);
+			int y = y0 + (i - scroll) * ROW_H;
+			boolean hover = Ui.inside(mx, my, rightX + 1, y, rightW - 8, ROW_H) && my < bottom;
+			if (hover) {
+				hovered = r;
+				g.fill(rightX + 1, y, rightX + rightW - 7, y + ROW_H, Ui.ROW_HOVER);
+			} else if ((i & 1) == 1) {
+				g.fill(rightX + 1, y, rightX + rightW - 7, y + ROW_H, Ui.ROW_ALT);
+			}
+			g.item(r.stack(), rightX + 6, y + 2);
+			int nameColor = r.req().itemId == null ? Ui.RED : (r.done() ? 0xFFB8E6C4 : Ui.TEXT);
+			g.text(font, Ui.fit(font, r.name(), colNeed - colName - 6), colName, y + 3, nameColor);
+			// kleiner Fortschrittsbalken unter dem Namen
+			Ui.bar(g, colName, y + 13, Math.min(80, colNeed - colName - 6), 3, r.fraction());
+			rightText(g, Ui.num(r.req().needed), colNeed + 50, y + 6, Ui.TEXT);
+			rightText(g, Ui.num(r.have()), colHave + 50, y + 6, Ui.colorFor(r.have(), r.req().needed));
+			if (r.req().itemId == null) {
+				rightText(g, "?", colMiss + 44, y + 6, Ui.RED);
+			} else if (r.done()) {
+				rightText(g, "✔", colMiss + 44, y + 6, Ui.GREEN);
+			} else {
+				rightText(g, Ui.num(r.missing()), colMiss + 44, y + 6, Ui.RED);
+			}
+		}
+		g.disableScissor();
+		if (rows.isEmpty()) {
+			g.centeredText(font, Component.translatable("materiallist.no_rows"), rightX + rightW / 2, y0 + 20, Ui.MUTED);
+		}
+		drawScrollbar(g, rightX + rightW - 6, y0, bottom - y0 - 1, rows.size(), n, scroll);
+
+		if (hovered != null) {
+			g.setComponentTooltipForNextFrame(font, tooltipFor(hovered), mx, my);
+		}
+	}
+
+	private void drawEmptyState(GuiGraphicsExtractor g) {
+		int cx = rightX + rightW / 2;
+		int y = top + (bottom - top) / 2 - 30;
+		g.centeredText(font, Component.translatable("materiallist.empty.title"), cx, y, Ui.TEXT);
+		y += 16;
+		for (var line : font.split(Component.translatable("materiallist.empty.text"), rightW - 40)) {
+			g.centeredText(font, line, cx, y, Ui.MUTED);
+			y += 10;
+		}
+	}
+
+	private void rightText(GuiGraphicsExtractor g, String s, int rightEdge, int y, int color) {
+		g.text(font, s, rightEdge - font.width(s), y, color);
+	}
+
+	static void drawScrollbar(GuiGraphicsExtractor g, int x, int y, int h, int total, int visible, int scroll) {
+		if (total <= visible) {
+			return;
+		}
+		g.fill(x, y, x + 4, y + h, 0x44000000);
+		int thumbH = Math.max(12, h * visible / total);
+		int maxScroll = total - visible;
+		int thumbY = y + (h - thumbH) * scroll / Math.max(1, maxScroll);
+		g.fill(x, thumbY, x + 4, thumbY + thumbH, 0xFF8A96A3);
+	}
+
+	private List<Component> tooltipFor(Rows.Row r) {
+		List<Component> lines = new ArrayList<>();
+		lines.add(Component.literal(r.name()));
+		if (r.req().itemId == null) {
+			lines.add(Component.translatable("materiallist.tooltip.unknown", r.req().name).withColor(Ui.RED));
+			return lines;
+		}
+		int ss = r.stackSize();
+		lines.add(Component.translatable("materiallist.tooltip.needed", Ui.num(r.req().needed), Ui.stacks(r.req().needed, ss)).withColor(Ui.TEXT));
+		lines.add(Component.translatable("materiallist.tooltip.have", Ui.num(r.have()), Ui.stacks(r.have(), ss)).withColor(Ui.colorFor(r.have(), r.req().needed)));
+		if (r.missing() > 0) {
+			lines.add(Component.translatable("materiallist.tooltip.missing", Ui.num(r.missing()), Ui.stacks(r.missing(), ss)).withColor(Ui.RED));
+		}
+		lines.add(Component.literal(r.req().itemId).withColor(0xFF6C7681));
+		lines.add(Component.translatable("materiallist.tooltip.rightclick").withColor(0xFF6C7681));
+		return lines;
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (super.mouseClicked(event, doubleClick)) {
+			return true;
+		}
+		double mx = event.x();
+		double my = event.y();
+		// Liste auswaehlen
+		if (Ui.inside(mx, my, leftX, top + 16, leftW, bottom - 50 - (top + 16))) {
+			int idx = listScroll + (int) ((my - (top + 16)) / LIST_ROW_H);
+			List<MaterialProject> projects = store().projects;
+			if (idx >= 0 && idx < projects.size()) {
+				store().activeId = projects.get(idx).id;
+				ModState.markDirty();
+				confirmDelete = false;
+				scroll = 0;
+				rebuildWidgets();
+				return true;
+			}
+		}
+		// Rechtsklick auf Zeile: im Rechner oeffnen
+		int y0 = tableY + 14;
+		if (event.button() == 1 && Ui.inside(mx, my, rightX, y0, rightW, bottom - y0)) {
+			int idx = scroll + (int) ((my - y0) / ROW_H);
+			if (idx >= 0 && idx < rows.size()) {
+				Rows.Row r = rows.get(idx);
+				long amount = r.missing() > 0 ? r.missing() : r.req().needed;
+				minecraft.gui.setScreen(new CalculatorScreen(this, amount, r.req().itemId));
+				return true;
+			}
+		}
+		return false;
+	}
+
+	@Override
+	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+		if (Ui.inside(mx, my, leftX, top, leftW, bottom - top)) {
+			listScroll = Math.max(0, listScroll - (int) Math.signum(sy));
+			return true;
+		}
+		if (Ui.inside(mx, my, rightX, top, rightW, bottom - top)) {
+			int step = minecraft.hasShiftDown() ? visibleRows() : 3;
+			scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(sy) * step));
+			return true;
+		}
+		return super.mouseScrolled(mx, my, sx, sy);
+	}
+
+	@Override
+	public void onFilesDrop(List<Path> files) {
+		minecraft.gui.setScreen(new ImportScreen(this, files.isEmpty() ? null : files.get(0)));
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+
+	@Override
+	public void onClose() {
+		ModState.saveNow();
+		minecraft.gui.setScreen(parent);
+	}
+
+	/** Wird nach dem Import aufgerufen, um die neue Liste zu zeigen. */
+	public void selectProject(MaterialProject p) {
+		store().activeId = p.id;
+		ModState.markDirty();
+		scroll = 0;
+		search = "";
+	}
+
+}
