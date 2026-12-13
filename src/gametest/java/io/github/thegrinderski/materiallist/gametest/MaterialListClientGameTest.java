@@ -62,11 +62,15 @@ public class MaterialListClientGameTest implements FabricClientGameTest {
 
 			// 2) Import ueber das Import-Fenster
 			Path file = context.computeOnClient(mc -> {
-				Path dir = ModState.configDir().resolve("import");
-				Files.createDirectories(dir);
-				Path f = dir.resolve("bahnhof-dach.csv");
-				Files.writeString(f, CSV);
-				return f;
+				try {
+					Path dir = ModState.configDir().resolve("import");
+					Files.createDirectories(dir);
+					Path f = dir.resolve("bahnhof-dach.csv");
+					Files.writeString(f, CSV);
+					return f;
+				} catch (java.io.IOException e) {
+					throw new java.io.UncheckedIOException(e);
+				}
 			});
 			context.setScreen(() -> new ImportScreen(new MainScreen(null), file));
 			context.waitTicks(5);
