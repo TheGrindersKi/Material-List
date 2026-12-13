@@ -79,6 +79,11 @@ jobs:
         run: |
           ls -la libs
           jar=$(ls libs/*.jar | grep -v -- '-sources' | head -1)
+          # Release schon von Hand angelegt (z. B. auf GitHub): Jar nur anhaengen
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" "$jar" --clobber --repo "${GITHUB_REPOSITORY}"
+            exit 0
+          fi
           gh release create "${GITHUB_REF_NAME}" "$jar" --repo "${GITHUB_REPOSITORY}" \
             --title "Material List ${GITHUB_REF_NAME}" \
             --notes "Für Minecraft 26.3 mit Fabric Loader 0.20.1 und Fabric API 0.169.0+26.3. Die Jar in den mods-Ordner legen."

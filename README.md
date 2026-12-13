@@ -9,8 +9,9 @@ Dazu kommt ein Rechner für Stacks und Shulkerboxen. Auf dem Server muss nichts 
 ## Installation
 
 1. Fabric Loader 0.20.1 für Minecraft 26.3 installieren.
-2. Fabric API 0.169.0+26.3 und `material-list-<version>.jar` (unter
-   [Releases](../../releases)) in den `mods`-Ordner legen.
+2. Fabric API 0.169.0+26.3 und `material-list-<version>.jar` in den `mods`-Ordner legen.
+   Die Jar gibt es unter [Releases](../../releases) oder nach jedem Push unter
+   [Actions](../../actions) → letzter grüner Lauf → „Artifacts“.
 3. Fertig. Der Server (Paper) braucht nichts davon.
 
 ## Bedienung
@@ -74,6 +75,11 @@ Stackgröße 64, 16 oder 1 wählbar.
 
 Pro Server in `config/materiallist/servers/<server-adresse>.json`, im Einzelspieler in
 `singleplayer.json`. Gespeichert wird automatisch.
+
+## Neue Version veröffentlichen
+
+Version in `gradle.properties` erhöhen, pushen, dann auf GitHub unter Releases ein Release
+mit dem Tag `v<version>` anlegen. Die Pipeline baut, testet und hängt die Jar an.
 
 ## Bauen
 
