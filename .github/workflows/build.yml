@@ -52,7 +52,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           mkdir -p /tmp/shots
-          find . -path '*screenshots*' -name '*.png' -exec cp {} /tmp/shots/ \; || true
+          find . -path '*screenshots*' -not -path './docs/*' -name '*.png' -exec cp {} /tmp/shots/ \; || true
           find . -path '*clientGameTest*' -name 'latest.log' -exec cp {} /tmp/shots/latest.log \; || true
           ls -la /tmp/shots
           cd /tmp/shots
