@@ -38,10 +38,10 @@ public class MaterialListClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
-		openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.materiallist.open", InputConstants.Type.KEYSYM, InputConstants.KEY_M, category));
-		linkKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.materiallist.link", InputConstants.Type.KEYSYM, InputConstants.KEY_K, category));
-		hudKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.materiallist.hud", InputConstants.Type.KEYSYM, InputConstants.KEY_H, category));
-		calcKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.materiallist.calculator", InputConstants.Type.KEYSYM, InputConstants.KEY_N, category));
+		openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.materiallist.open", InputConstants.KEY_M, category));
+		linkKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.materiallist.link", InputConstants.KEY_K, category));
+		hudKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.materiallist.hud", InputConstants.KEY_H, category));
+		calcKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.materiallist.calculator", InputConstants.KEY_N, category));
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			while (openKey.consumeClick()) {
