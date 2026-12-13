@@ -62,6 +62,11 @@ public final class Rows {
 	}
 
 	/** Die fehlenden Items, meiste zuerst. */
+	/** Alle Zeilen fuer Uebersicht und Kistenpanel: fehlende zuerst, erledigte am Ende oder ganz weg. */
+	public static List<Row> overview(MaterialProject p, boolean hideDone) {
+		return build(p, "", hideDone ? Filter.MISSING : Filter.ALL, Sort.MISSING);
+	}
+
 	public static List<Row> missing(MaterialProject p, int limit) {
 		List<Row> all = build(p, "", Filter.MISSING, Sort.MISSING);
 		return all.size() > limit ? all.subList(0, limit) : all;

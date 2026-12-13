@@ -97,7 +97,15 @@
 	"materiallist.settings.amounts.tooltip": "Zahl: 3.308\nShulker + Stacks: 1 SB + 24 St + 44\n(SB = Shulkerbox, St = Stack)",
 	"materiallist.settings.hud_rows": "Anzahl Einträge",
 	"materiallist.settings.rows.tooltip": "Wie viele fehlende Items die Übersicht zeigt (1 bis 30). Mausrad geht auch, Umschalt = 5er-Schritte.",
-	"materiallist.settings.section_world": "Welt",
 	"materiallist.settings.highlight": "Sammelkisten markieren",
-	"materiallist.settings.no_preview": "Vorschau erscheint, sobald eine Liste importiert ist."
+	"materiallist.settings.no_preview": "Vorschau erscheint, sobald eine Liste importiert ist.",
+	"materiallist.settings.section_container": "Kistenansicht",
+	"materiallist.settings.section_general": "Allgemein",
+	"materiallist.settings.container_panel": "Panel neben Kisten",
+	"materiallist.settings.container_panel.tooltip": "Panel mit Fortschritt und fehlenden Items neben Kisten, Fässern und Shulkerboxen. Lässt sich auch direkt in der Kiste mit × aus- und mit + wieder einblenden.",
+	"materiallist.settings.hide_done": "Erledigtes ausblenden",
+	"materiallist.settings.hide_done.tooltip": "An: Übersicht und Kistenpanel zeigen nur, was noch fehlt.\nAus: Erledigte Items stehen mit ✔ am Ende der Liste.",
+	"materiallist.panel.hide": "Panel ausblenden (mit + oder in den Einstellungen wieder einblenden)",
+	"materiallist.panel.show": "Materiallisten-Panel einblenden",
+	"materiallist.panel.items": "Items:"
 }

@@ -97,7 +97,15 @@
 	"materiallist.settings.amounts.tooltip": "Number: 3.308\nShulkers + stacks: 1 SB + 24 St + 44\n(SB = shulker box, St = stack)",
 	"materiallist.settings.hud_rows": "Number of entries",
 	"materiallist.settings.rows.tooltip": "How many missing items the overview shows (1 to 30). Mouse wheel works too, Shift = steps of 5.",
-	"materiallist.settings.section_world": "World",
 	"materiallist.settings.highlight": "Highlight collection chests",
-	"materiallist.settings.no_preview": "A preview appears once a list is imported."
+	"materiallist.settings.no_preview": "A preview appears once a list is imported.",
+	"materiallist.settings.section_container": "Container view",
+	"materiallist.settings.section_general": "General",
+	"materiallist.settings.container_panel": "Panel next to chests",
+	"materiallist.settings.container_panel.tooltip": "Panel with progress and missing items next to chests, barrels and shulker boxes. Can also be hidden with × and shown again with + right in the chest.",
+	"materiallist.settings.hide_done": "Hide completed",
+	"materiallist.settings.hide_done.tooltip": "On: overview and chest panel only show what is still missing.\nOff: completed items are listed with ✔ at the end.",
+	"materiallist.panel.hide": "Hide panel (show it again with + or in the settings)",
+	"materiallist.panel.show": "Show material list panel",
+	"materiallist.panel.items": "Items:"
 }

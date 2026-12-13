@@ -6,6 +6,7 @@ import io.github.thegrinderski.materiallist.MaterialListClient;
 import io.github.thegrinderski.materiallist.ModState;
 import io.github.thegrinderski.materiallist.core.ClientSettings;
 import io.github.thegrinderski.materiallist.core.MaterialProject;
+import io.github.thegrinderski.materiallist.mixin.AbstractContainerScreenAccessor;
 import io.github.thegrinderski.materiallist.ui.CalculatorScreen;
 import io.github.thegrinderski.materiallist.ui.ImportScreen;
 import io.github.thegrinderski.materiallist.ui.MainScreen;
@@ -172,6 +173,57 @@ public class MaterialListClientGameTest implements FabricClientGameTest {
 					throw new java.io.UncheckedIOException(e);
 				}
 			}) == ClientSettings.AmountMode.STACKS, "Einstellung wurde nicht gespeichert");
+
+			// 8c) Kistenpanel: scrollen, ausblenden, wieder einblenden
+			context.getInput().lookAt(new BlockPos(0, 100, 3));
+			context.waitTicks(2);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>);
+			context.waitTicks(10);
+			double[] cursor = context.computeOnClient(mc -> {
+				AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor) mc.gui.screen();
+				double scale = mc.getWindow().getGuiScale();
+				int x = acc.materiallist$getLeftPos() + acc.materiallist$getImageWidth() + 4 + 60;
+				int y = acc.materiallist$getTopPos() + 95;
+				return new double[] {x * scale, y * scale};
+			});
+			context.getInput().setCursorPos(cursor[0], cursor[1]);
+			context.waitTicks(2);
+			context.getInput().scroll(-1);
+			context.getInput().scroll(-1);
+			context.waitTicks(3);
+			context.takeScreenshot("14-chest-scrolled");
+			context.clickScreenButton("×");
+			context.waitTicks(3);
+			context.takeScreenshot("15-chest-panel-hidden");
+			check(!context.computeOnClient(mc -> ModState.settings().containerPanel), "Panel sollte ausgeblendet sein");
+			context.clickScreenButton("+");
+			context.waitTicks(3);
+			check(context.computeOnClient(mc -> ModState.settings().containerPanel), "Panel sollte wieder eingeblendet sein");
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitFor(mc -> mc.gui.screen() == null);
+
+			// 8d) Laternen vervollstaendigen und erledigte Items einblenden
+			server.runCommand("item replace block 2 100 3 container.1 with minecraft:lantern 16");
+			context.getInput().lookAt(new BlockPos(2, 100, 3));
+			context.waitTicks(2);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>);
+			context.waitTicks(10);
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitFor(mc -> mc.gui.screen() == null);
+			long lanternsNow = context.computeOnClient(mc -> ModState.store().active().collected("minecraft:lantern"));
+			check(lanternsNow == 48, "Laternen sollten jetzt 48 sein, ist " + lanternsNow);
+			context.runOnClient(mc -> {
+				ModState.settings().hideDone = false;
+				ModState.settings().setHudRows(10);
+			});
+			context.getInput().lookAt(new BlockPos(1, 100, 4));
+			context.waitTicks(5);
+			context.takeScreenshot("16-hud-with-done");
+			context.runOnClient(mc -> ModState.settings().hideDone = true);
+			context.waitTicks(2);
+			context.takeScreenshot("17-hud-hide-done");
 
 			// 9) Kompakte Darstellung bei grosser GUI-Skalierung
 			context.runOnClient(mc -> mc.options.guiScale().set(4));

@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -27,6 +28,7 @@ import net.minecraft.world.inventory.Slot;
  * Seitenpanel neben Kisten, Faessern und Shulkerboxen: zeigt die Liste, den Fortschritt,
  * die fehlenden Items und einen Knopf, um die Kiste als Sammelkiste zu verknuepfen.
  * Items im eigenen Inventar, die noch gebraucht werden, werden gruen markiert.
+ * Die Liste scrollt mit dem Mausrad; das Panel laesst sich ausblenden (x) und wieder einblenden (+).
  */
 public final class ContainerPanel {
 	/** Breite im Normalfall; bei wenig Platz (grosse GUI-Skalierung) wird das Panel schmaler. */
@@ -36,6 +38,19 @@ public final class ContainerPanel {
 	private static final int MIN_W = 46;
 
 	private ContainerPanel() {
+	}
+
+	/** Laufzustand eines geoeffneten Panels: Scrollposition und zuletzt gezeichnete Listengroesse. */
+	private static final class State {
+		int scroll;
+		int visibleRows;
+		int totalRows;
+		int listTop;
+		int listBottom;
+	}
+
+	private static boolean shown() {
+		return ModState.settings().containerPanel;
 	}
 
 	public static void attach(Minecraft mc, AbstractContainerScreen<?> screen, ContainerTracker.Target target) {
@@ -57,6 +72,7 @@ public final class ContainerPanel {
 		final int panelX = right ? left + iw + 4 : left - W - 4;
 		final int panelY = top;
 		final int panelH = Math.max(ih, 120);
+		final State state = new State();
 
 		Button link = Button.builder(Component.empty(), b -> {
 			ProjectStore store = ModState.store();
@@ -66,32 +82,65 @@ public final class ContainerPanel {
 			}
 			mc.player.sendOverlayMessage(ContainerTracker.toggleLink(target, store.active()));
 		}).bounds(panelX + 4, panelY + panelH - 24, W - 8, 20).build();
-		Button prev = Button.builder(Component.literal("\u25C0"), b -> cycle(-1)).bounds(panelX + 4, panelY + 4, 14, 14).build();
-		Button next = Button.builder(Component.literal("\u25B6"), b -> cycle(1)).bounds(panelX + W - 18, panelY + 4, 14, 14).build();
+		Button prev = Button.builder(Component.literal("\u25C0"), b -> {
+			cycle(-1);
+			state.scroll = 0;
+		}).bounds(panelX + 4, panelY + 4, 14, 14).build();
+		Button next = Button.builder(Component.literal("\u25B6"), b -> {
+			cycle(1);
+			state.scroll = 0;
+		}).bounds(panelX + W - 34, panelY + 4, 14, 14).build();
+		// Panel aus- und wieder einblenden, direkt in der Kistenansicht
+		Button hide = Button.builder(Component.literal("\u00D7"), b -> setShown(false))
+				.bounds(panelX + W - 18, panelY + 4, 14, 14)
+				.tooltip(Tooltip.create(Component.translatable("materiallist.panel.hide"))).build();
+		int showX = right ? left + iw + 2 : left - 18;
+		Button show = Button.builder(Component.literal("+"), b -> setShown(true))
+				.bounds(showX, top + 2, 16, 16)
+				.tooltip(Tooltip.create(Component.translatable("materiallist.panel.show"))).build();
 		List<net.minecraft.client.gui.components.AbstractWidget> widgets = Screens.getWidgets(screen);
 		widgets.add(link);
 		widgets.add(prev);
 		widgets.add(next);
-		update(link, prev, next, compact);
+		widgets.add(hide);
+		widgets.add(show);
+		update(link, prev, next, hide, show, compact);
 
 		ScreenEvents.afterTick(screen).register(s -> {
 			ContainerTracker.onContainerTick();
-			update(link, prev, next, compact);
+			update(link, prev, next, hide, show, compact);
 		});
 		ScreenEvents.remove(screen).register(s -> {
 			ContainerTracker.onContainerClosed();
 			ModState.saveNow();
 		});
+		ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, h, v) -> {
+			if (!shown() || v == 0 || !Ui.inside(mx, my, panelX, state.listTop, W, state.listBottom - state.listTop)) {
+				return true;
+			}
+			int max = Math.max(0, state.totalRows - state.visibleRows);
+			state.scroll = Math.max(0, Math.min(max, state.scroll - (int) Math.signum(v)));
+			return false; // Scrollen gehoert dem Panel
+		});
 		ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
-			draw(mc, g, panelX, panelY, W, panelH, compact, target, mx, my);
+			if (!shown()) {
+				return;
+			}
+			draw(mc, g, panelX, panelY, W, panelH, compact, target, mx, my, state);
 			// Knoepfe liegen sonst unter dem Panel-Hintergrund: erneut obenauf zeichnen
 			link.extractRenderState(g, mx, my, delta);
+			hide.extractRenderState(g, mx, my, delta);
 			if (prev.visible) {
 				prev.extractRenderState(g, mx, my, delta);
 				next.extractRenderState(g, mx, my, delta);
 			}
 			highlightInventory(screen, g, left, top);
 		});
+	}
+
+	private static void setShown(boolean on) {
+		ModState.settings().containerPanel = on;
+		ModState.saveSettings();
 	}
 
 	private static void cycle(int dir) {
@@ -105,10 +154,14 @@ public final class ContainerPanel {
 		ModState.markDirty();
 	}
 
-	private static void update(Button link, Button prev, Button next, boolean compact) {
+	private static void update(Button link, Button prev, Button next, Button hide, Button show, boolean compact) {
+		boolean on = shown();
+		show.visible = !on;
+		hide.visible = on;
+		link.visible = on;
 		ProjectStore store = ModState.store();
 		MaterialProject owner = ContainerTracker.ownerOfOpen();
-		boolean many = store.projects.size() > 1 && owner == null;
+		boolean many = on && store.projects.size() > 1 && owner == null;
 		prev.visible = many;
 		next.visible = many;
 		if (store.projects.isEmpty()) {
@@ -124,7 +177,7 @@ public final class ContainerPanel {
 	}
 
 	private static void draw(Minecraft mc, GuiGraphicsExtractor g, int x, int y, int W, int h, boolean compact,
-			ContainerTracker.Target target, int mx, int my) {
+			ContainerTracker.Target target, int mx, int my, State state) {
 		Font font = mc.font;
 		ProjectStore store = ModState.store();
 		MaterialProject owner = ContainerTracker.ownerOfOpen();
@@ -132,17 +185,19 @@ public final class ContainerPanel {
 		Ui.panel(g, x, y, W, h);
 		Ui.header(g, x, y, W, 22);
 		if (shown == null) {
-			g.centeredText(font, Ui.fit(font, Component.translatable("materiallist.title").getString(), W - 8), x + W / 2, y + 7, Ui.TEXT);
+			g.centeredText(font, Ui.fit(font, Component.translatable("materiallist.title").getString(), W - 24), x + (W - 16) / 2, y + 7, Ui.TEXT);
 			int ty = y + 30;
 			for (var line : font.split(Component.translatable(compact ? "materiallist.panel.no_lists_short" : "materiallist.panel.no_lists"), W - 12)) {
 				g.text(font, line, x + 6, ty, Ui.MUTED);
 				ty += 10;
 			}
+			state.totalRows = 0;
 			return;
 		}
 		boolean arrows = store.projects.size() > 1 && owner == null;
-		int titleW = W - (arrows ? 44 : 10);
-		g.centeredText(font, Ui.fit(font, shown.name, titleW), x + W / 2, y + 7, Ui.TEXT);
+		int titleW = arrows ? W - 60 : W - 26;
+		int titleCx = arrows ? x + 4 + 14 + (W - 4 - 14 - 34) / 2 : x + (W - 16) / 2;
+		g.centeredText(font, Ui.fit(font, shown.name, titleW), titleCx, y + 7, Ui.TEXT);
 		int ty = y + 26;
 		if (compact) {
 			// Statuspunkt statt Text: gruen = Sammelkiste, grau = nicht verknuepft
@@ -169,30 +224,46 @@ public final class ContainerPanel {
 			g.text(font, Ui.fit(font, Component.translatable("materiallist.panel.in_this", Ui.num(inThis)).getString(), W - 12), x + 6, ty, Ui.MUTED);
 			ty += 12;
 		}
-		g.text(font, Ui.fit(font, Component.translatable("materiallist.panel.missing").getString(), W - 12), x + 6, ty, Ui.MUTED);
+		boolean hideDone = ModState.settings().hideDone;
+		List<Rows.Row> rows = Rows.overview(shown, hideDone);
+		String head = Component.translatable(hideDone ? "materiallist.panel.missing" : "materiallist.panel.items").getString();
+		g.text(font, Ui.fit(font, head, W - 12), x + 6, ty, Ui.MUTED);
 		ty += 11;
+
 		int maxRows = Math.max(0, (y + h - 28 - ty) / 17);
-		List<Rows.Row> missing = Rows.missing(shown, maxRows);
-		if (missing.isEmpty()) {
+		state.totalRows = rows.size();
+		state.visibleRows = maxRows;
+		state.listTop = ty;
+		state.listBottom = ty + maxRows * 17;
+		state.scroll = Math.max(0, Math.min(state.scroll, rows.size() - maxRows));
+		if (rows.isEmpty()) {
 			for (var line : font.split(Component.translatable("materiallist.panel.all_done"), W - 12)) {
 				g.text(font, line, x + 6, ty + 2, Ui.GREEN);
 				ty += 10;
 			}
+			return;
 		}
-		for (Rows.Row r : missing) {
-			if (Ui.inside(mx, my, x + 2, ty - 1, W - 4, 17)) {
-				g.fill(x + 2, ty - 1, x + W - 2, ty + 16, Ui.ROW_HOVER);
+		boolean scrollbar = rows.size() > maxRows;
+		int rowW = scrollbar ? W - 6 : W;
+		for (int i = state.scroll; i < Math.min(rows.size(), state.scroll + maxRows); i++) {
+			Rows.Row r = rows.get(i);
+			if (Ui.inside(mx, my, x + 2, ty - 1, rowW - 4, 17)) {
+				g.fill(x + 2, ty - 1, x + rowW - 2, ty + 16, Ui.ROW_HOVER);
 				g.setComponentTooltipForNextFrame(font, MainScreen.tooltipFor(r, false), mx, my);
 			}
 			g.item(r.stack(), x + 5, ty);
-			String amount = Ui.num(r.missing());
+			boolean done = r.done();
+			String amount = done ? "\u2714" : Ui.num(r.missing());
 			int aw = font.width(amount);
-			int nameW = W - 32 - aw - 4;
+			int nameW = rowW - 32 - aw - 4;
 			if (nameW >= 24) {
-				g.text(font, Ui.fit(font, r.name(), nameW), x + 24, ty + 4, Ui.TEXT);
+				g.text(font, Ui.fit(font, r.name(), nameW), x + 24, ty + 4, done ? 0xFFB8E6C4 : Ui.TEXT);
 			}
-			g.text(font, Ui.fit(font, amount, W - 28), x + W - 6 - Math.min(aw, W - 28), ty + 4, Ui.RED);
+			g.text(font, Ui.fit(font, amount, rowW - 28), x + rowW - 6 - Math.min(aw, rowW - 28), ty + 4, done ? Ui.GREEN : Ui.RED);
 			ty += 17;
+		}
+		if (scrollbar) {
+			MainScreen.drawScrollbar(g, x + W - 6, state.listTop, maxRows * 17, rows.size(), maxRows, state.scroll);
 		}
 	}
 

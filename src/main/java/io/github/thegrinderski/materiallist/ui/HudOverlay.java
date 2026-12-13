@@ -48,7 +48,8 @@ public final class HudOverlay {
 	static int draw(GuiGraphicsExtractor g, Font font, MaterialProject p, ClientSettings settings, int screenW, int screenH) {
 		int maxRows = Math.max(1, (screenH - Y - 34) / ROW_H);
 		int rows = Math.min(settings.hudRows, maxRows);
-		List<Rows.Row> missing = Rows.missing(p, rows);
+		List<Rows.Row> all = Rows.overview(p, settings.hideDone);
+		List<Rows.Row> missing = all.size() > rows ? all.subList(0, rows) : all;
 		boolean stacks = settings.hudAmounts == ClientSettings.AmountMode.STACKS;
 
 		// Breite an die laengste Menge anpassen, damit die Aufteilung "1 SB + 24 St + 44" passt
@@ -77,19 +78,23 @@ public final class HudOverlay {
 			g.pose().scale(0.75f, 0.75f);
 			g.fakeItem(r.stack(), 0, 0);
 			g.pose().popMatrix();
+			boolean done = r.done();
 			String amount = Ui.fit(font, amount(r, stacks), w - 26);
 			int aw = font.width(amount);
 			int room = w - 26 - aw - 6;
 			if (room >= 16) {
-				g.text(font, Ui.fit(font, r.name(), room), X + 20, ty + 1, 0xFFD8DDE2);
+				g.text(font, Ui.fit(font, r.name(), room), X + 20, ty + 1, done ? 0xFFB8E6C4 : 0xFFD8DDE2);
 			}
-			g.text(font, amount, X + w - 6 - aw, ty + 1, Ui.RED);
+			g.text(font, amount, X + w - 6 - aw, ty + 1, done ? Ui.GREEN : Ui.RED);
 			ty += ROW_H;
 		}
 		return X + w;
 	}
 
 	private static String amount(Rows.Row r, boolean stacks) {
+		if (r.done()) {
+			return "\u2714";
+		}
 		return stacks ? Ui.stacks(r.missing(), r.stackSize()) : Ui.num(r.missing());
 	}
 }

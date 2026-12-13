@@ -32,6 +32,10 @@ public final class ClientSettings {
 
 	public AmountMode hudAmounts = AmountMode.NUMBER;
 	public int hudRows = 5;
+	/** Panel neben Kisten, Faessern und Shulkerboxen anzeigen. */
+	public boolean containerPanel = true;
+	/** Erledigte Items in Uebersicht und Kistenpanel ausblenden. */
+	public boolean hideDone = true;
 
 	public void setHudRows(int rows) {
 		hudRows = Math.max(MIN_ROWS, Math.min(MAX_ROWS, rows));

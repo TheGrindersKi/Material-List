@@ -50,6 +50,7 @@ auf die Kiste). Mit ◀ ▶ im Panel wechselt man die Liste.
   einer Sammelkiste liegen.
 - Gezählt wird beim Öffnen und Schließen der Kiste. Das eigene Inventar zählt nicht.
 - Items im Inventar, die noch fehlen, werden in der Kistenansicht grün markiert.
+- Die Liste im Panel scrollt mit dem Mausrad, wenn sie nicht ganz hineinpasst.
 - Verknüpfte Kisten der aktiven Liste werden in der Welt blau umrandet (in den
   Einstellungen abschaltbar).
 
@@ -80,7 +81,10 @@ Im Hauptfenster unten **Einstellungen …**. Für die Übersicht oben links:
 - **Anzahl Einträge**: wie viele fehlende Items sie zeigt, 1 bis 30. Mit − und +,
   Mausrad oder Umschalt für 5er-Schritte.
 
-Außerdem lässt sich die Markierung der Sammelkisten in der Welt abschalten. Oben links läuft
+Unter **Kistenansicht** schaltet man das Panel neben Kisten ein oder aus. Das geht auch direkt
+in der Kiste: **×** oben rechts im Panel blendet es aus, **+** am Rand der Kiste wieder ein.
+Unter **Allgemein** gibt es **Erledigtes ausblenden** (Übersicht und Kistenpanel zeigen dann nur,
+was noch fehlt) und die Markierung der Sammelkisten in der Welt. Oben links läuft
 eine Vorschau mit, damit man sofort sieht, wie es aussieht.
 
 ![Einstellungen](docs/screenshots/settings.png)

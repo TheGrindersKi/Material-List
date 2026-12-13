@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.3.0
+- Kistenansicht: Das Panel neben Kisten lässt sich ein- und ausschalten, in den Einstellungen
+  oder direkt in der Kiste (× blendet aus, + blendet wieder ein).
+- Kistenansicht: Die Liste im Panel scrollt mit dem Mausrad und hat eine Scrollleiste.
+- Neue Einstellung „Erledigtes ausblenden“ für Übersicht und Kistenpanel. Aus: erledigte Items
+  stehen mit ✔ am Ende der Liste.
+- Einstellungsfenster neu gegliedert: Übersicht, Kistenansicht, Allgemein.
+
 ## 0.2.0
 - Neues Einstellungsfenster (Hauptfenster → „Einstellungen …“) mit Live-Vorschau der Übersicht.
 - Übersicht oben links: Mengen wahlweise als Zahl (3.308) oder als Shulker + Stacks
