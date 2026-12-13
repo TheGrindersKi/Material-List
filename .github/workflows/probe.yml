@@ -28,7 +28,7 @@ jobs:
           FILES: ${{ inputs.files }}
           GREP: ${{ inputs.grep }}
         run: |
-          jar=$(find ~/.gradle .gradle -name '*minecraft*sources*.jar' 2>/dev/null | head -1)
+          jar=$(find ~/.gradle .gradle -name '*minecraft*sources*.jar' 2>/dev/null | head -1); jar=$(realpath "$jar")
           echo "SOURCES: $jar"
           mkdir -p /tmp/src && cd /tmp/src && unzip -q -o "$jar"
           for f in $FILES; do
