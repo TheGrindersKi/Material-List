@@ -51,7 +51,7 @@ public class MainScreen extends Screen {
 	@Override
 	protected void init() {
 		leftX = 8;
-		leftW = Math.max(120, Math.min(180, width / 4));
+		leftW = Math.max(96, Math.min(180, width / 4));
 		rightX = leftX + leftW + 8;
 		rightW = width - rightX - 8;
 		top = 24;
@@ -86,46 +86,51 @@ public class MainScreen extends Screen {
 		rename.active = active != null;
 		delete.active = active != null;
 
-		// Suche, Filter, Sortierung, Rechner
-		int cy = top + 46;
-		int searchW = Math.max(80, Math.min(160, rightW - 3 * 94));
-		EditBox searchBox = new EditBox(font, rightX, cy, searchW, 18, Component.translatable("materiallist.search"));
-		searchBox.setHint(Component.translatable("materiallist.search"));
-		searchBox.setValue(search);
-		searchBox.setResponder(s -> {
-			search = s;
-			scroll = 0;
-			refreshRows();
-		});
-		addRenderableWidget(searchBox);
-		int x = rightX + searchW + 4;
-		addRenderableWidget(Button.builder(filterLabel(), b -> {
-			filter = Rows.Filter.values()[(filter.ordinal() + 1) % Rows.Filter.values().length];
-			b.setMessage(filterLabel());
-			scroll = 0;
-			refreshRows();
-		}).bounds(x, cy - 1, 90, 20).build());
-		addRenderableWidget(Button.builder(sortLabel(), b -> {
-			sort = Rows.Sort.values()[(sort.ordinal() + 1) % Rows.Sort.values().length];
-			b.setMessage(sortLabel());
-			refreshRows();
-		}).bounds(x + 94, cy - 1, 90, 20).build());
-		addRenderableWidget(Button.builder(Component.translatable("materiallist.button.calculator"), b -> minecraft.gui.setScreen(new CalculatorScreen(this, 0, null)))
-				.bounds(x + 188, cy - 1, Math.max(60, Math.min(90, rightX + rightW - (x + 188))), 20).build());
+		// Suche, Filter, Sortierung (nur wenn eine Liste offen ist)
+		if (active != null) {
+			int cy = top + 46;
+			int bwc = Math.max(56, Math.min(90, (rightW - 8) / 3));
+			int searchW = Math.max(50, rightW - 2 * bwc - 8);
+			EditBox searchBox = new EditBox(font, rightX, cy, searchW, 18, Component.translatable("materiallist.search"));
+			searchBox.setHint(Component.translatable("materiallist.search"));
+			searchBox.setValue(search);
+			searchBox.setResponder(s -> {
+				search = s;
+				scroll = 0;
+				refreshRows();
+			});
+			addRenderableWidget(searchBox);
+			int x = rightX + searchW + 4;
+			addRenderableWidget(Button.builder(filterLabel(), b -> {
+				filter = Rows.Filter.values()[(filter.ordinal() + 1) % Rows.Filter.values().length];
+				b.setMessage(filterLabel());
+				scroll = 0;
+				refreshRows();
+			}).bounds(x, cy - 1, bwc, 20).build());
+			addRenderableWidget(Button.builder(sortLabel(), b -> {
+				sort = Rows.Sort.values()[(sort.ordinal() + 1) % Rows.Sort.values().length];
+				b.setMessage(sortLabel());
+				refreshRows();
+			}).bounds(x + bwc + 4, cy - 1, bwc, 20).build());
+		}
 
 		// untere Leiste
 		int fy = height - 26;
+		int fbw = Math.max(60, Math.min(100, (width - 16 - 12) / 4));
+		int fx = width / 2 - (4 * fbw + 12) / 2;
 		addRenderableWidget(Button.builder(toggleLabel("materiallist.button.highlight", store().highlightChests), b -> {
 			store().highlightChests = !store().highlightChests;
 			ModState.markDirty();
 			b.setMessage(toggleLabel("materiallist.button.highlight", store().highlightChests));
-		}).bounds(width / 2 - 154, fy, 100, 20).tooltip(Tooltip.create(Component.translatable("materiallist.tooltip.highlight"))).build());
+		}).bounds(fx, fy, fbw, 20).tooltip(Tooltip.create(Component.translatable("materiallist.tooltip.highlight"))).build());
 		addRenderableWidget(Button.builder(toggleLabel("materiallist.button.hud", store().hudVisible), b -> {
 			store().hudVisible = !store().hudVisible;
 			ModState.markDirty();
 			b.setMessage(toggleLabel("materiallist.button.hud", store().hudVisible));
-		}).bounds(width / 2 - 50, fy, 100, 20).build());
-		addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(width / 2 + 54, fy, 100, 20).build());
+		}).bounds(fx + fbw + 4, fy, fbw, 20).build());
+		addRenderableWidget(Button.builder(Component.translatable("materiallist.button.calculator"), b -> minecraft.gui.setScreen(new CalculatorScreen(this, 0, null)))
+				.bounds(fx + 2 * (fbw + 4), fy, fbw, 20).build());
+		addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(fx + 3 * (fbw + 4), fy, fbw, 20).build());
 
 		refreshRows();
 	}
@@ -226,16 +231,22 @@ public class MainScreen extends Screen {
 		g.text(font, info, rightX + 6, top + 18, Ui.MUTED);
 		Ui.barWithText(g, font, rightX + 6, top + 30, rightW - 12, 12, p.progress());
 
-		// Tabellenkopf
+		// Tabellenkopf: Spaltenbreiten passen sich der Fensterbreite an
+		int numW = Math.max(font.width("88.888"), font.width(Component.translatable("materiallist.col.have").getString())) + 8;
+		int edge = rightX + rightW - 10;
+		boolean showHave = rightW - 26 - 3 * numW >= 70;
+		int colMissR = edge;
+		int colHaveR = edge - numW;
+		int colNeedR = showHave ? edge - 2 * numW : edge - numW;
 		int colName = rightX + 26;
-		int colNeed = rightX + rightW - 190;
-		int colHave = rightX + rightW - 120;
-		int colMiss = rightX + rightW - 50;
+		int nameW = colNeedR - numW - colName;
 		Ui.header(g, rightX, tableY, rightW, 13);
 		g.text(font, Component.translatable("materiallist.col.item"), colName, tableY + 3, Ui.MUTED);
-		rightText(g, Component.translatable("materiallist.col.needed").getString(), colNeed + 50, tableY + 3, Ui.MUTED);
-		rightText(g, Component.translatable("materiallist.col.have").getString(), colHave + 50, tableY + 3, Ui.MUTED);
-		rightText(g, Component.translatable("materiallist.col.missing").getString(), colMiss + 44, tableY + 3, Ui.MUTED);
+		rightText(g, Component.translatable("materiallist.col.needed").getString(), colNeedR, tableY + 3, Ui.MUTED);
+		if (showHave) {
+			rightText(g, Component.translatable("materiallist.col.have").getString(), colHaveR, tableY + 3, Ui.MUTED);
+		}
+		rightText(g, Component.translatable("materiallist.col.missing").getString(), colMissR, tableY + 3, Ui.MUTED);
 
 		int y0 = tableY + 14;
 		int n = visibleRows();
@@ -253,17 +264,19 @@ public class MainScreen extends Screen {
 			}
 			g.item(r.stack(), rightX + 6, y + 2);
 			int nameColor = r.req().itemId == null ? Ui.RED : (r.done() ? 0xFFB8E6C4 : Ui.TEXT);
-			g.text(font, Ui.fit(font, r.name(), colNeed - colName - 6), colName, y + 3, nameColor);
+			g.text(font, Ui.fit(font, r.name(), nameW + 4), colName, y + 3, nameColor);
 			// kleiner Fortschrittsbalken unter dem Namen
-			Ui.bar(g, colName, y + 13, Math.min(80, colNeed - colName - 6), 3, r.fraction());
-			rightText(g, Ui.num(r.req().needed), colNeed + 50, y + 6, Ui.TEXT);
-			rightText(g, Ui.num(r.have()), colHave + 50, y + 6, Ui.colorFor(r.have(), r.req().needed));
+			Ui.bar(g, colName, y + 13, Math.max(20, Math.min(80, nameW)), 3, r.fraction());
+			rightText(g, Ui.num(r.req().needed), colNeedR, y + 6, Ui.TEXT);
+			if (showHave) {
+				rightText(g, Ui.num(r.have()), colHaveR, y + 6, Ui.colorFor(r.have(), r.req().needed));
+			}
 			if (r.req().itemId == null) {
-				rightText(g, "?", colMiss + 44, y + 6, Ui.RED);
+				rightText(g, "?", colMissR, y + 6, Ui.RED);
 			} else if (r.done()) {
-				rightText(g, "✔", colMiss + 44, y + 6, Ui.GREEN);
+				rightText(g, "\u2714", colMissR, y + 6, Ui.GREEN);
 			} else {
-				rightText(g, Ui.num(r.missing()), colMiss + 44, y + 6, Ui.RED);
+				rightText(g, Ui.num(r.missing()), colMissR, y + 6, Ui.RED);
 			}
 		}
 		g.disableScissor();
@@ -273,7 +286,7 @@ public class MainScreen extends Screen {
 		drawScrollbar(g, rightX + rightW - 6, y0, bottom - y0 - 1, rows.size(), n, scroll);
 
 		if (hovered != null) {
-			g.setComponentTooltipForNextFrame(font, tooltipFor(hovered), mx, my);
+			g.setComponentTooltipForNextFrame(font, tooltipFor(hovered, true), mx, my);
 		}
 	}
 
@@ -303,7 +316,7 @@ public class MainScreen extends Screen {
 		g.fill(x, thumbY, x + 4, thumbY + thumbH, 0xFF8A96A3);
 	}
 
-	private List<Component> tooltipFor(Rows.Row r) {
+	static List<Component> tooltipFor(Rows.Row r, boolean clickHint) {
 		List<Component> lines = new ArrayList<>();
 		lines.add(Component.literal(r.name()));
 		if (r.req().itemId == null) {
@@ -317,7 +330,9 @@ public class MainScreen extends Screen {
 			lines.add(Component.translatable("materiallist.tooltip.missing", Ui.num(r.missing()), Ui.stacks(r.missing(), ss)).withColor(Ui.RED));
 		}
 		lines.add(Component.literal(r.req().itemId).withColor(0xFF6C7681));
-		lines.add(Component.translatable("materiallist.tooltip.rightclick").withColor(0xFF6C7681));
+		if (clickHint) {
+			lines.add(Component.translatable("materiallist.tooltip.rightclick").withColor(0xFF6C7681));
+		}
 		return lines;
 	}
 

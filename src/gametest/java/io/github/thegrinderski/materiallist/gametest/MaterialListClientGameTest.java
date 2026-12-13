@@ -36,6 +36,7 @@ public class MaterialListClientGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		context.runOnClient(mc -> mc.options.guiScale().set(2));
 		context.getInput().resizeWindow(1280, 720);
 		try (TestSingleplayerContext sp = context.worldBuilder().create()) {
 			sp.getConnection().waitForChunksRender();
@@ -142,7 +143,24 @@ public class MaterialListClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("09-calculator");
 			context.setScreen(() -> null);
 
-			// 9) Speichern und Laden
+			// 9) Kompakte Darstellung bei grosser GUI-Skalierung
+			context.runOnClient(mc -> mc.options.guiScale().set(4));
+			context.waitTicks(5);
+			context.getInput().lookAt(new BlockPos(0, 100, 3));
+			context.waitTicks(2);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitFor(mc -> mc.gui.screen() instanceof AbstractContainerScreen<?>);
+			context.waitTicks(10);
+			context.takeScreenshot("10-chest-compact");
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitFor(mc -> mc.gui.screen() == null);
+			context.setScreen(() -> new MainScreen(null));
+			context.waitTicks(5);
+			context.takeScreenshot("11-main-compact");
+			context.setScreen(() -> null);
+			context.runOnClient(mc -> mc.options.guiScale().set(2));
+
+			// 10) Speichern und Laden
 			context.runOnClient(mc -> ModState.saveNow());
 			check(context.computeOnClient(mc -> ItemNames.index().size()) > 1000, "Namensindex zu klein");
 		}

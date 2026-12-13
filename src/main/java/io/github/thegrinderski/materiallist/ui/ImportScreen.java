@@ -237,16 +237,20 @@ public class ImportScreen extends Screen {
 				g.text(font, Component.translatable("materiallist.import.all_resolved"), prevX + 6, top + 32, Ui.GREEN);
 			}
 			int ty = top + 46;
-			int maxRows = Math.max(0, (bottom - 64 - ty) / 18);
+			int maxRows = Math.max(0, (bottom - 78 - ty) / 18);
+			if (reqs.size() > maxRows) {
+				maxRows = Math.max(0, maxRows - 1); // Platz fuer die Zeile "... und X weitere"
+			}
 			for (int i = 0; i < Math.min(maxRows, reqs.size()); i++) {
 				Requirement r = reqs.get(i);
 				g.item(ItemNames.stack(r.itemId), prevX + 6, ty);
-				g.text(font, Ui.fit(font, r.name, prevW - 90), prevX + 26, ty + 4, r.itemId == null ? Ui.RED : Ui.TEXT);
+				String shown = r.itemId == null ? r.name : ItemNames.displayName(r.itemId, r.name);
+				g.text(font, Ui.fit(font, shown, prevW - 90), prevX + 26, ty + 4, r.itemId == null ? Ui.RED : Ui.TEXT);
 				String amount = Ui.num(r.needed);
 				g.text(font, amount, prevX + prevW - 8 - font.width(amount), ty + 4, Ui.MUTED);
 				ty += 18;
 			}
-			if (reqs.size() > maxRows && maxRows > 0) {
+			if (reqs.size() > maxRows) {
 				g.text(font, Component.translatable("materiallist.import.more", reqs.size() - maxRows), prevX + 26, ty + 2, Ui.MUTED);
 			}
 			g.text(font, Component.translatable("materiallist.import.name"), prevX + 6, bottom - 61, Ui.MUTED);

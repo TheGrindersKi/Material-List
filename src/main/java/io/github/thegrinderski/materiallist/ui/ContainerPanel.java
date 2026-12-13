@@ -29,7 +29,11 @@ import net.minecraft.world.inventory.Slot;
  * Items im eigenen Inventar, die noch gebraucht werden, werden gruen markiert.
  */
 public final class ContainerPanel {
-	private static final int W = 164;
+	/** Breite im Normalfall; bei wenig Platz (grosse GUI-Skalierung) wird das Panel schmaler. */
+	private static final int FULL_W = 164;
+	/** Unter dieser Breite zeigt das Panel nur Icons und Mengen. */
+	private static final int COMPACT_BELOW = 120;
+	private static final int MIN_W = 46;
 
 	private ContainerPanel() {
 	}
@@ -40,14 +44,17 @@ public final class ContainerPanel {
 		int top = acc.materiallist$getTopPos();
 		int iw = acc.materiallist$getImageWidth();
 		int ih = acc.materiallist$getImageHeight();
-		int px = left + iw + 4;
-		if (px + W > screen.width - 2) {
-			px = left - W - 4;
-		}
-		if (px < 2) {
+		// Seite mit mehr Platz waehlen, rechts bevorzugt
+		int spaceRight = screen.width - (left + iw) - 6;
+		int spaceLeft = left - 6;
+		boolean right = spaceRight >= FULL_W || spaceRight >= spaceLeft;
+		int space = right ? spaceRight : spaceLeft;
+		if (space < MIN_W) {
 			return; // kein Platz neben dem Fenster
 		}
-		final int panelX = px;
+		final int W = Math.min(FULL_W, space);
+		final boolean compact = W < COMPACT_BELOW;
+		final int panelX = right ? left + iw + 4 : left - W - 4;
 		final int panelY = top;
 		final int panelH = Math.max(ih, 120);
 
@@ -59,24 +66,24 @@ public final class ContainerPanel {
 			}
 			mc.player.sendOverlayMessage(ContainerTracker.toggleLink(target, store.active()));
 		}).bounds(panelX + 4, panelY + panelH - 24, W - 8, 20).build();
-		Button prev = Button.builder(Component.literal("◀"), b -> cycle(-1)).bounds(panelX + 4, panelY + 4, 14, 14).build();
-		Button next = Button.builder(Component.literal("▶"), b -> cycle(1)).bounds(panelX + W - 18, panelY + 4, 14, 14).build();
+		Button prev = Button.builder(Component.literal("\u25C0"), b -> cycle(-1)).bounds(panelX + 4, panelY + 4, 14, 14).build();
+		Button next = Button.builder(Component.literal("\u25B6"), b -> cycle(1)).bounds(panelX + W - 18, panelY + 4, 14, 14).build();
 		List<net.minecraft.client.gui.components.AbstractWidget> widgets = Screens.getWidgets(screen);
 		widgets.add(link);
 		widgets.add(prev);
 		widgets.add(next);
-		update(link, prev, next, target);
+		update(link, prev, next, compact);
 
 		ScreenEvents.afterTick(screen).register(s -> {
 			ContainerTracker.onContainerTick();
-			update(link, prev, next, target);
+			update(link, prev, next, compact);
 		});
 		ScreenEvents.remove(screen).register(s -> {
 			ContainerTracker.onContainerClosed();
 			ModState.saveNow();
 		});
 		ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
-			draw(mc, s, g, panelX, panelY, panelH, target);
+			draw(mc, g, panelX, panelY, W, panelH, compact, target, mx, my);
 			highlightInventory(screen, g, left, top);
 		});
 	}
@@ -92,25 +99,26 @@ public final class ContainerPanel {
 		ModState.markDirty();
 	}
 
-	private static void update(Button link, Button prev, Button next, ContainerTracker.Target target) {
+	private static void update(Button link, Button prev, Button next, boolean compact) {
 		ProjectStore store = ModState.store();
 		MaterialProject owner = ContainerTracker.ownerOfOpen();
 		boolean many = store.projects.size() > 1 && owner == null;
 		prev.visible = many;
 		next.visible = many;
 		if (store.projects.isEmpty()) {
-			link.setMessage(Component.translatable("materiallist.panel.create_list"));
-			link.setTooltip(null);
+			link.setMessage(Component.translatable(compact ? "materiallist.panel.create_list_short" : "materiallist.panel.create_list"));
+			link.setTooltip(Tooltip.create(Component.translatable("materiallist.panel.create_list")));
 		} else if (owner != null) {
-			link.setMessage(Component.translatable("materiallist.panel.unlink"));
+			link.setMessage(Component.translatable(compact ? "materiallist.panel.unlink_short" : "materiallist.panel.unlink"));
 			link.setTooltip(Tooltip.create(Component.translatable("materiallist.tooltip.unlink")));
 		} else {
-			link.setMessage(Component.translatable("materiallist.panel.link"));
+			link.setMessage(Component.translatable(compact ? "materiallist.panel.link_short" : "materiallist.panel.link"));
 			link.setTooltip(Tooltip.create(Component.translatable("materiallist.tooltip.link", store.active().name)));
 		}
 	}
 
-	private static void draw(Minecraft mc, Screen s, GuiGraphicsExtractor g, int x, int y, int h, ContainerTracker.Target target) {
+	private static void draw(Minecraft mc, GuiGraphicsExtractor g, int x, int y, int W, int h, boolean compact,
+			ContainerTracker.Target target, int mx, int my) {
 		Font font = mc.font;
 		ProjectStore store = ModState.store();
 		MaterialProject owner = ContainerTracker.ownerOfOpen();
@@ -118,17 +126,25 @@ public final class ContainerPanel {
 		Ui.panel(g, x, y, W, h);
 		Ui.header(g, x, y, W, 22);
 		if (shown == null) {
-			g.centeredText(font, Component.translatable("materiallist.title"), x + W / 2, y + 7, Ui.TEXT);
+			g.centeredText(font, Ui.fit(font, Component.translatable("materiallist.title").getString(), W - 8), x + W / 2, y + 7, Ui.TEXT);
 			int ty = y + 30;
-			for (var line : font.split(Component.translatable("materiallist.panel.no_lists"), W - 12)) {
+			for (var line : font.split(Component.translatable(compact ? "materiallist.panel.no_lists_short" : "materiallist.panel.no_lists"), W - 12)) {
 				g.text(font, line, x + 6, ty, Ui.MUTED);
 				ty += 10;
 			}
 			return;
 		}
-		g.centeredText(font, Ui.fit(font, shown.name, W - 44), x + W / 2, y + 7, Ui.TEXT);
+		boolean arrows = store.projects.size() > 1 && owner == null;
+		int titleW = W - (arrows ? 44 : 10);
+		g.centeredText(font, Ui.fit(font, shown.name, titleW), x + W / 2, y + 7, Ui.TEXT);
 		int ty = y + 26;
-		if (owner != null) {
+		if (compact) {
+			// Statuspunkt statt Text: gruen = Sammelkiste, grau = nicht verknuepft
+			int c = owner != null ? Ui.GREEN : Ui.MUTED;
+			g.fill(x + 6, ty + 2, x + 11, ty + 7, c);
+			g.text(font, Ui.fit(font, Component.translatable(owner != null ? "materiallist.panel.is_collection_short"
+					: "materiallist.panel.not_collection_short").getString(), W - 20), x + 14, ty, c);
+		} else if (owner != null) {
 			g.text(font, Component.translatable("materiallist.panel.is_collection"), x + 6, ty, Ui.GREEN);
 		} else {
 			g.text(font, Component.translatable("materiallist.panel.not_collection"), x + 6, ty, Ui.MUTED);
@@ -136,7 +152,7 @@ public final class ContainerPanel {
 		ty += 12;
 		Ui.barWithText(g, font, x + 6, ty, W - 12, 11, shown.progress());
 		ty += 15;
-		if (owner != null) {
+		if (owner != null && !compact) {
 			ChestRef chest = owner.findChest(target.dimension(), target.pos().getX(), target.pos().getY(), target.pos().getZ());
 			long inThis = 0;
 			if (chest != null) {
@@ -147,19 +163,29 @@ public final class ContainerPanel {
 			g.text(font, Component.translatable("materiallist.panel.in_this", Ui.num(inThis)), x + 6, ty, Ui.MUTED);
 			ty += 12;
 		}
-		g.text(font, Component.translatable("materiallist.panel.missing"), x + 6, ty, Ui.MUTED);
+		g.text(font, Ui.fit(font, Component.translatable("materiallist.panel.missing").getString(), W - 12), x + 6, ty, Ui.MUTED);
 		ty += 11;
 		int maxRows = Math.max(0, (y + h - 28 - ty) / 17);
 		List<Rows.Row> missing = Rows.missing(shown, maxRows);
 		if (missing.isEmpty()) {
-			g.text(font, Component.translatable("materiallist.panel.all_done"), x + 6, ty + 2, Ui.GREEN);
+			for (var line : font.split(Component.translatable("materiallist.panel.all_done"), W - 12)) {
+				g.text(font, line, x + 6, ty + 2, Ui.GREEN);
+				ty += 10;
+			}
 		}
 		for (Rows.Row r : missing) {
+			if (Ui.inside(mx, my, x + 2, ty - 1, W - 4, 17)) {
+				g.fill(x + 2, ty - 1, x + W - 2, ty + 16, Ui.ROW_HOVER);
+				g.setComponentTooltipForNextFrame(font, MainScreen.tooltipFor(r, false), mx, my);
+			}
 			g.item(r.stack(), x + 5, ty);
 			String amount = Ui.num(r.missing());
 			int aw = font.width(amount);
-			g.text(font, Ui.fit(font, r.name(), W - 32 - aw - 4), x + 24, ty + 4, Ui.TEXT);
-			g.text(font, amount, x + W - 6 - aw, ty + 4, Ui.RED);
+			int nameW = W - 32 - aw - 4;
+			if (nameW >= 24) {
+				g.text(font, Ui.fit(font, r.name(), nameW), x + 24, ty + 4, Ui.TEXT);
+			}
+			g.text(font, Ui.fit(font, amount, W - 28), x + W - 6 - Math.min(aw, W - 28), ty + 4, Ui.RED);
 			ty += 17;
 		}
 	}
