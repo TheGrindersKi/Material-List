@@ -325,7 +325,9 @@ public class MainScreen extends Screen {
 		}
 		int ss = r.stackSize();
 		lines.add(Component.translatable("materiallist.tooltip.needed", Ui.num(r.req().needed), Ui.stacks(r.req().needed, ss)).withColor(Ui.TEXT));
-		lines.add(Component.translatable("materiallist.tooltip.have", Ui.num(r.have()), Ui.stacks(r.have(), ss)).withColor(Ui.colorFor(r.have(), r.req().needed)));
+		lines.add((r.have() > 0
+				? Component.translatable("materiallist.tooltip.have", Ui.num(r.have()), Ui.stacks(r.have(), ss))
+				: Component.translatable("materiallist.tooltip.have_none")).withColor(Ui.colorFor(r.have(), r.req().needed)));
 		if (r.missing() > 0) {
 			lines.add(Component.translatable("materiallist.tooltip.missing", Ui.num(r.missing()), Ui.stacks(r.missing(), ss)).withColor(Ui.RED));
 		}

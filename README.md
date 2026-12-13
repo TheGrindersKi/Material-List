@@ -4,17 +4,74 @@ Client-seitige Fabric-Mod für Minecraft 26.3. Sie importiert Materiallisten aus
 verknüpft Sammelkisten mit einer Liste und zeigt, wie viel schon bereitliegt und was noch fehlt.
 Dazu kommt ein Rechner für Stacks und Shulkerboxen. Auf dem Server muss nichts installiert werden.
 
-Konzept: siehe Projekt-Doc „Materiallisten-Mod: Konzept“.
+![Kiste mit Seitenpanel](docs/screenshots/chest-panel.png)
 
-## Stand
+## Installation
 
-| Teil | Stand |
+1. Fabric Loader 0.20.1 für Minecraft 26.3 installieren.
+2. Fabric API 0.169.0+26.3 und `material-list-<version>.jar` (unter
+   [Releases](../../releases)) in den `mods`-Ordner legen.
+3. Fertig. Der Server (Paper) braucht nichts davon.
+
+## Bedienung
+
+| Taste | Funktion |
 | --- | --- |
-| Grundgerüst (Fabric 26.3, Loom, CI) | fertig |
-| Import von Litematica-Exporten (.txt und .csv) | Logik fertig, getestet |
-| Stack- und Shulker-Rechner | Logik fertig, getestet |
-| Sammelkisten zuordnen und zählen | offen |
-| Listen-Fenster ingame | offen |
+| **M** | Hauptfenster mit allen Listen öffnen |
+| **K** | Kiste, Fass oder Shulkerbox im Fadenkreuz mit der aktiven Liste verknüpfen oder lösen |
+| **H** | Übersicht (HUD) oben links ein- oder ausblenden |
+| **N** | Stack-Rechner öffnen |
+
+Alle Tasten lassen sich unter Optionen → Steuerung → „Material List“ ändern.
+
+### 1. Liste importieren
+
+In Litematica die Materialliste öffnen und auf **Export** klicken (mit Umschalt als CSV).
+Dann ingame **M** → **Importieren …**. Das Fenster findet die Datei von selbst in
+`config/litematica/`, `config/materiallist/import/`, `Downloads` und `schematics`.
+Datei anklicken, Vorschau prüfen, Namen anpassen, **Als Liste importieren**.
+Man kann die Datei auch einfach ins Minecraft-Fenster ziehen.
+
+Item-Namen werden auf Deutsch und Englisch erkannt. Was nicht erkannt wird, steht rot in der
+Liste und zählt nicht zum Fortschritt.
+
+![Import](docs/screenshots/import.png)
+
+### 2. Sammelkisten verknüpfen
+
+Kiste öffnen: Rechts daneben erscheint das Panel mit Fortschritt und fehlenden Items.
+**Als Sammelkiste nutzen** verknüpft sie mit der aktiven Liste (alternativ **K** im Blick
+auf die Kiste). Mit ◀ ▶ im Panel wechselt man die Liste.
+
+- Eine Liste kann beliebig viele Kisten haben, eine Kiste gehört aber nur zu einer Liste.
+- Doppelkisten zählen als eine Kiste.
+- Shulkerboxen zählen doppelt mit: als eigener Behälter und mit ihrem Inhalt, wenn sie in
+  einer Sammelkiste liegen.
+- Gezählt wird beim Öffnen und Schließen der Kiste. Das eigene Inventar zählt nicht.
+- Items im Inventar, die noch fehlen, werden in der Kistenansicht grün markiert.
+- Verknüpfte Kisten der aktiven Liste werden in der Welt blau umrandet (im Hauptfenster
+  mit „Kisten“ abschaltbar).
+
+### 3. Fortschritt ansehen
+
+**M** zeigt pro Liste: Gesamtfortschritt, je Item benötigt, in Kisten und fehlend.
+Suchen, nach „Fehlend“ oder „Fertig“ filtern und sortieren geht oben. Maus über einer Zeile
+zeigt die Mengen in Shulkerboxen und Stacks, Rechtsklick öffnet sie im Rechner.
+
+![Hauptfenster](docs/screenshots/main.png)
+
+### 4. Stack-Rechner
+
+**N** oder Rechner-Knopf. Versteht Eingaben wie `3500`, `4*64`, `2 sb + 5 st + 12` oder
+`1dk` (Doppelkiste) und rechnet in Shulkerboxen, Stacks, Einzelkisten und Doppelkisten um.
+Stackgröße 64, 16 oder 1 wählbar.
+
+![Rechner](docs/screenshots/calculator.png)
+
+### Wo die Daten liegen
+
+Pro Server in `config/materiallist/servers/<server-adresse>.json`, im Einzelspieler in
+`singleplayer.json`. Gespeichert wird automatisch.
 
 ## Bauen
 

@@ -32,7 +32,7 @@ public final class ContainerPanel {
 	/** Breite im Normalfall; bei wenig Platz (grosse GUI-Skalierung) wird das Panel schmaler. */
 	private static final int FULL_W = 164;
 	/** Unter dieser Breite zeigt das Panel nur Icons und Mengen. */
-	private static final int COMPACT_BELOW = 120;
+	private static final int COMPACT_BELOW = 150;
 	private static final int MIN_W = 46;
 
 	private ContainerPanel() {
@@ -84,6 +84,12 @@ public final class ContainerPanel {
 		});
 		ScreenEvents.afterExtract(screen).register((s, g, mx, my, delta) -> {
 			draw(mc, g, panelX, panelY, W, panelH, compact, target, mx, my);
+			// Knoepfe liegen sonst unter dem Panel-Hintergrund: erneut obenauf zeichnen
+			link.extractRenderState(g, mx, my, delta);
+			if (prev.visible) {
+				prev.extractRenderState(g, mx, my, delta);
+				next.extractRenderState(g, mx, my, delta);
+			}
 			highlightInventory(screen, g, left, top);
 		});
 	}
@@ -145,9 +151,9 @@ public final class ContainerPanel {
 			g.text(font, Ui.fit(font, Component.translatable(owner != null ? "materiallist.panel.is_collection_short"
 					: "materiallist.panel.not_collection_short").getString(), W - 20), x + 14, ty, c);
 		} else if (owner != null) {
-			g.text(font, Component.translatable("materiallist.panel.is_collection"), x + 6, ty, Ui.GREEN);
+			g.text(font, Ui.fit(font, Component.translatable("materiallist.panel.is_collection").getString(), W - 12), x + 6, ty, Ui.GREEN);
 		} else {
-			g.text(font, Component.translatable("materiallist.panel.not_collection"), x + 6, ty, Ui.MUTED);
+			g.text(font, Ui.fit(font, Component.translatable("materiallist.panel.not_collection").getString(), W - 12), x + 6, ty, Ui.MUTED);
 		}
 		ty += 12;
 		Ui.barWithText(g, font, x + 6, ty, W - 12, 11, shown.progress());
@@ -160,7 +166,7 @@ public final class ContainerPanel {
 					inThis += Math.min(r.needed, chest.count(r.itemId));
 				}
 			}
-			g.text(font, Component.translatable("materiallist.panel.in_this", Ui.num(inThis)), x + 6, ty, Ui.MUTED);
+			g.text(font, Ui.fit(font, Component.translatable("materiallist.panel.in_this", Ui.num(inThis)).getString(), W - 12), x + 6, ty, Ui.MUTED);
 			ty += 12;
 		}
 		g.text(font, Ui.fit(font, Component.translatable("materiallist.panel.missing").getString(), W - 12), x + 6, ty, Ui.MUTED);

@@ -62,3 +62,23 @@ jobs:
           git add -A
           git commit -q -m "Screenshots ${GITHUB_SHA}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-screenshots
+
+  release:
+    # Bei einem Versions-Tag (z. B. v0.1.0) wird die geprüfte Jar als GitHub-Release veröffentlicht
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    needs: [build, client-gametest]
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Artifacts
+          path: libs
+      - name: create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la libs
+          jar=$(ls libs/*.jar | grep -v -- '-sources' | head -1)
+          gh release create "${GITHUB_REF_NAME}" "$jar" --repo "${GITHUB_REPOSITORY}" \
+            --title "Material List ${GITHUB_REF_NAME}" \
+            --notes "Für Minecraft 26.3 mit Fabric Loader 0.20.1 und Fabric API 0.169.0+26.3. Die Jar in den mods-Ordner legen."

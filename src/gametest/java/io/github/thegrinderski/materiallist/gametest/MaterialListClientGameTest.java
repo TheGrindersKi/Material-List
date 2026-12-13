@@ -37,6 +37,14 @@ public class MaterialListClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		context.runOnClient(mc -> mc.options.guiScale().set(2));
+		// Deutsch, damit die laengeren deutschen Texte im Layout geprueft werden
+		context.runOnClient(mc -> {
+			mc.options.languageCode = "de_de";
+			mc.getLanguageManager().setSelected("de_de");
+			mc.reloadResourcePacks();
+		});
+		context.waitTicks(2);
+		context.waitFor(mc -> mc.gui.overlay() == null, 1200);
 		context.getInput().resizeWindow(1280, 720);
 		try (TestSingleplayerContext sp = context.worldBuilder().create()) {
 			sp.getConnection().waitForChunksRender();
@@ -159,6 +167,14 @@ public class MaterialListClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("11-main-compact");
 			context.setScreen(() -> null);
 			context.runOnClient(mc -> mc.options.guiScale().set(2));
+		// Deutsch, damit die laengeren deutschen Texte im Layout geprueft werden
+		context.runOnClient(mc -> {
+			mc.options.languageCode = "de_de";
+			mc.getLanguageManager().setSelected("de_de");
+			mc.reloadResourcePacks();
+		});
+		context.waitTicks(2);
+		context.waitFor(mc -> mc.gui.overlay() == null, 1200);
 
 			// 10) Speichern und Laden
 			context.runOnClient(mc -> ModState.saveNow());

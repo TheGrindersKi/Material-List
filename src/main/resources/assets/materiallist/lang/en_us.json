@@ -61,7 +61,7 @@
 	"materiallist.calc.stack": "Stack %s",
 	"materiallist.calc.invalid": "Input not understood",
 	"materiallist.calc.items": "%s items =",
-	"materiallist.calc.breakdown": "%s shulker boxes, %s stacks, %s single",
+	"materiallist.calc.breakdown": "Shulker boxes: %s · Stacks: %s · Single: %s",
 	"materiallist.calc.stacks_total": "Stacks in total (slots)",
 	"materiallist.calc.shulkers_needed": "Shulker boxes needed",
 	"materiallist.calc.chests_needed": "Single chests needed",
@@ -87,5 +87,6 @@
 	"materiallist.panel.unlink_short": "Unlink",
 	"materiallist.panel.no_lists_short": "No list. Press M.",
 	"materiallist.panel.is_collection_short": "Linked",
-	"materiallist.panel.not_collection_short": "Not linked"
+	"materiallist.panel.not_collection_short": "Not linked",
+	"materiallist.tooltip.have_none": "In chests: 0"
 }
