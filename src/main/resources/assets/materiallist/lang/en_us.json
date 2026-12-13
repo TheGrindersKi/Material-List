@@ -27,8 +27,6 @@
 	"materiallist.button.delete": "Delete",
 	"materiallist.button.delete_confirm": "Sure?",
 	"materiallist.button.calculator": "Calculator",
-	"materiallist.button.highlight": "Chests: %s",
-	"materiallist.button.hud": "Overview: %s",
 	"materiallist.button.do_import": "Import as list",
 	"materiallist.button.open_folder": "Open folder",
 	"materiallist.button.refresh": "Refresh",
@@ -88,5 +86,18 @@
 	"materiallist.panel.no_lists_short": "No list. Press M.",
 	"materiallist.panel.is_collection_short": "Linked",
 	"materiallist.panel.not_collection_short": "Not linked",
-	"materiallist.tooltip.have_none": "In chests: 0"
+	"materiallist.tooltip.have_none": "In chests: 0",
+	"materiallist.button.settings": "Settings …",
+	"materiallist.settings.title": "Settings",
+	"materiallist.settings.section_hud": "Overview (top left)",
+	"materiallist.settings.hud_visible": "Show",
+	"materiallist.settings.hud_amounts": "Show amounts as",
+	"materiallist.settings.amounts.number": "Number",
+	"materiallist.settings.amounts.stacks": "Shulkers + stacks",
+	"materiallist.settings.amounts.tooltip": "Number: 3.308\nShulkers + stacks: 1 SB + 24 St + 44\n(SB = shulker box, St = stack)",
+	"materiallist.settings.hud_rows": "Number of entries",
+	"materiallist.settings.rows.tooltip": "How many missing items the overview shows (1 to 30). Mouse wheel works too, Shift = steps of 5.",
+	"materiallist.settings.section_world": "World",
+	"materiallist.settings.highlight": "Highlight collection chests",
+	"materiallist.settings.no_preview": "A preview appears once a list is imported."
 }

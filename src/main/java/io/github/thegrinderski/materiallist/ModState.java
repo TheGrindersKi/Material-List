@@ -1,5 +1,6 @@
 package io.github.thegrinderski.materiallist;
 
+import io.github.thegrinderski.materiallist.core.ClientSettings;
 import io.github.thegrinderski.materiallist.core.ProjectStore;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -19,6 +20,29 @@ public final class ModState {
 	private static long lastSave;
 
 	private ModState() {
+	}
+
+	private static ClientSettings settings;
+
+	/** Einstellungen fuer alle Server, aus {@code config/materiallist/settings.json}. */
+	public static ClientSettings settings() {
+		if (settings == null) {
+			try {
+				settings = ClientSettings.load(configDir().resolve("settings.json"));
+			} catch (IOException e) {
+				MaterialListClient.LOGGER.error("Konnte Einstellungen nicht laden, nutze Standardwerte", e);
+				settings = new ClientSettings();
+			}
+		}
+		return settings;
+	}
+
+	public static void saveSettings() {
+		try {
+			settings().save(configDir().resolve("settings.json"));
+		} catch (IOException e) {
+			MaterialListClient.LOGGER.error("Konnte Einstellungen nicht speichern", e);
+		}
 	}
 
 	public static ProjectStore store() {

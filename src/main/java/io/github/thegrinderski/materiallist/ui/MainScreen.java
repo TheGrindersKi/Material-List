@@ -116,21 +116,13 @@ public class MainScreen extends Screen {
 
 		// untere Leiste
 		int fy = height - 26;
-		int fbw = Math.max(60, Math.min(100, (width - 16 - 12) / 4));
-		int fx = width / 2 - (4 * fbw + 12) / 2;
-		addRenderableWidget(Button.builder(toggleLabel("materiallist.button.highlight", store().highlightChests), b -> {
-			store().highlightChests = !store().highlightChests;
-			ModState.markDirty();
-			b.setMessage(toggleLabel("materiallist.button.highlight", store().highlightChests));
-		}).bounds(fx, fy, fbw, 20).tooltip(Tooltip.create(Component.translatable("materiallist.tooltip.highlight"))).build());
-		addRenderableWidget(Button.builder(toggleLabel("materiallist.button.hud", store().hudVisible), b -> {
-			store().hudVisible = !store().hudVisible;
-			ModState.markDirty();
-			b.setMessage(toggleLabel("materiallist.button.hud", store().hudVisible));
-		}).bounds(fx + fbw + 4, fy, fbw, 20).build());
+		int fbw = Math.max(70, Math.min(110, (width - 16 - 8) / 3));
+		int fx = width / 2 - (3 * fbw + 8) / 2;
+		addRenderableWidget(Button.builder(Component.translatable("materiallist.button.settings"), b -> minecraft.gui.setScreen(new SettingsScreen(this)))
+				.bounds(fx, fy, fbw, 20).build());
 		addRenderableWidget(Button.builder(Component.translatable("materiallist.button.calculator"), b -> minecraft.gui.setScreen(new CalculatorScreen(this, 0, null)))
-				.bounds(fx + 2 * (fbw + 4), fy, fbw, 20).build());
-		addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(fx + 3 * (fbw + 4), fy, fbw, 20).build());
+				.bounds(fx + fbw + 4, fy, fbw, 20).build());
+		addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(fx + 2 * (fbw + 4), fy, fbw, 20).build());
 
 		refreshRows();
 	}
@@ -141,10 +133,6 @@ public class MainScreen extends Screen {
 
 	private Component sortLabel() {
 		return Component.translatable("materiallist.sort." + sort.name().toLowerCase());
-	}
-
-	private static Component toggleLabel(String key, boolean on) {
-		return Component.translatable(key, Component.translatable(on ? "options.on" : "options.off"));
 	}
 
 	private void refreshRows() {

@@ -50,8 +50,8 @@ auf die Kiste). Mit ◀ ▶ im Panel wechselt man die Liste.
   einer Sammelkiste liegen.
 - Gezählt wird beim Öffnen und Schließen der Kiste. Das eigene Inventar zählt nicht.
 - Items im Inventar, die noch fehlen, werden in der Kistenansicht grün markiert.
-- Verknüpfte Kisten der aktiven Liste werden in der Welt blau umrandet (im Hauptfenster
-  mit „Kisten“ abschaltbar).
+- Verknüpfte Kisten der aktiven Liste werden in der Welt blau umrandet (in den
+  Einstellungen abschaltbar).
 
 ![Übersicht und markierte Kisten](docs/screenshots/world.png)
 
@@ -71,10 +71,25 @@ Stackgröße 64, 16 oder 1 wählbar.
 
 ![Rechner](docs/screenshots/calculator.png)
 
+### 5. Einstellungen
+
+Im Hauptfenster unten **Einstellungen …**. Für die Übersicht oben links:
+
+- **Anzeigen**: an oder aus (auch mit **H**).
+- **Mengen anzeigen als**: `Zahl` (3.308) oder `Shulker + Stacks` (1 SB + 24 St + 44).
+- **Anzahl Einträge**: wie viele fehlende Items sie zeigt, 1 bis 30. Mit − und +,
+  Mausrad oder Umschalt für 5er-Schritte.
+
+Außerdem lässt sich die Markierung der Sammelkisten in der Welt abschalten. Oben links läuft
+eine Vorschau mit, damit man sofort sieht, wie es aussieht.
+
+![Einstellungen](docs/screenshots/settings.png)
+
 ### Wo die Daten liegen
 
 Pro Server in `config/materiallist/servers/<server-adresse>.json`, im Einzelspieler in
-`singleplayer.json`. Gespeichert wird automatisch.
+`singleplayer.json`. Die Einstellungen gelten für alle Server und liegen in
+`config/materiallist/settings.json`. Gespeichert wird automatisch.
 
 ## Neue Version veröffentlichen
 

@@ -4,10 +4,12 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.thegrinderski.materiallist.ItemNames;
 import io.github.thegrinderski.materiallist.MaterialListClient;
 import io.github.thegrinderski.materiallist.ModState;
+import io.github.thegrinderski.materiallist.core.ClientSettings;
 import io.github.thegrinderski.materiallist.core.MaterialProject;
 import io.github.thegrinderski.materiallist.ui.CalculatorScreen;
 import io.github.thegrinderski.materiallist.ui.ImportScreen;
 import io.github.thegrinderski.materiallist.ui.MainScreen;
+import io.github.thegrinderski.materiallist.ui.SettingsScreen;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -150,6 +152,26 @@ public class MaterialListClientGameTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			context.takeScreenshot("09-calculator");
 			context.setScreen(() -> null);
+
+			// 8b) Einstellungen: Mengen als Shulker/Stacks, 8 Eintraege
+			context.setScreen(() -> new SettingsScreen(new MainScreen(null)));
+			context.waitTicks(5);
+			context.clickScreenButton("materiallist.settings.amounts.number");
+			context.runOnClient(mc -> ModState.settings().setHudRows(8));
+			context.waitTicks(3);
+			context.takeScreenshot("12-settings");
+			check(context.computeOnClient(mc -> ModState.settings().hudAmounts) == ClientSettings.AmountMode.STACKS,
+					"Mengen-Modus sollte auf Shulker/Stacks stehen");
+			context.setScreen(() -> null);
+			context.waitTicks(5);
+			context.takeScreenshot("13-hud-stacks");
+			check(context.computeOnClient(mc -> {
+				try {
+					return ClientSettings.load(ModState.configDir().resolve("settings.json")).hudAmounts;
+				} catch (java.io.IOException e) {
+					throw new java.io.UncheckedIOException(e);
+				}
+			}) == ClientSettings.AmountMode.STACKS, "Einstellung wurde nicht gespeichert");
 
 			// 9) Kompakte Darstellung bei grosser GUI-Skalierung
 			context.runOnClient(mc -> mc.options.guiScale().set(4));

@@ -27,8 +27,6 @@
 	"materiallist.button.delete": "Löschen",
 	"materiallist.button.delete_confirm": "Wirklich?",
 	"materiallist.button.calculator": "Rechner",
-	"materiallist.button.highlight": "Kisten: %s",
-	"materiallist.button.hud": "Übersicht: %s",
 	"materiallist.button.do_import": "Als Liste importieren",
 	"materiallist.button.open_folder": "Ordner öffnen",
 	"materiallist.button.refresh": "Aktualisieren",
@@ -88,5 +86,18 @@
 	"materiallist.panel.no_lists_short": "Keine Liste. Taste M.",
 	"materiallist.panel.is_collection_short": "Sammelkiste",
 	"materiallist.panel.not_collection_short": "Frei",
-	"materiallist.tooltip.have_none": "In Kisten: 0"
+	"materiallist.tooltip.have_none": "In Kisten: 0",
+	"materiallist.button.settings": "Einstellungen …",
+	"materiallist.settings.title": "Einstellungen",
+	"materiallist.settings.section_hud": "Übersicht oben links",
+	"materiallist.settings.hud_visible": "Anzeigen",
+	"materiallist.settings.hud_amounts": "Mengen anzeigen als",
+	"materiallist.settings.amounts.number": "Zahl",
+	"materiallist.settings.amounts.stacks": "Shulker + Stacks",
+	"materiallist.settings.amounts.tooltip": "Zahl: 3.308\nShulker + Stacks: 1 SB + 24 St + 44\n(SB = Shulkerbox, St = Stack)",
+	"materiallist.settings.hud_rows": "Anzahl Einträge",
+	"materiallist.settings.rows.tooltip": "Wie viele fehlende Items die Übersicht zeigt (1 bis 30). Mausrad geht auch, Umschalt = 5er-Schritte.",
+	"materiallist.settings.section_world": "Welt",
+	"materiallist.settings.highlight": "Sammelkisten markieren",
+	"materiallist.settings.no_preview": "Vorschau erscheint, sobald eine Liste importiert ist."
 }
