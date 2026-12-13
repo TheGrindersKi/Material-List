@@ -52,6 +52,8 @@ auf die Kiste). Mit ◀ ▶ im Panel wechselt man die Liste.
 - Verknüpfte Kisten der aktiven Liste werden in der Welt blau umrandet (im Hauptfenster
   mit „Kisten“ abschaltbar).
 
+![Übersicht und markierte Kisten](docs/screenshots/world.png)
+
 ### 3. Fortschritt ansehen
 
 **M** zeigt pro Liste: Gesamtfortschritt, je Item benötigt, in Kisten und fehlend.
