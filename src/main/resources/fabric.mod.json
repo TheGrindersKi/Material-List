@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "materiallist",
+	"version": "${version}",
+	"name": "Material List",
+	"description": "Litematica-Materiallisten importieren, Sammelkisten zuordnen und den Fortschritt sehen. Rein client-seitig.",
+	"authors": [
+		"TheGrindersKi"
+	],
+	"contact": {
+		"sources": "https://github.com/TheGrindersKi/material-list"
+	},
+	"license": "All-Rights-Reserved",
+	"icon": "assets/materiallist/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"io.github.thegrinderski.materiallist.MaterialListClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
