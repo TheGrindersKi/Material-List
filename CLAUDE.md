@@ -8,3 +8,6 @@
 - Antworten und Texte für den Nutzer auf Deutsch.
 - Gebaut und getestet wird über GitHub Actions (`build.yml`), inklusive Ingame-Test
   mit Screenshots auf dem Branch `ci-screenshots`.
+- Downloads für den Nutzer immer als direkter Jar-Link, nie als ZIP (Actions-Artifact):
+  `https://github.com/TheGrindersKi/Material-List/raw/downloads/material-list-<version>.jar`
+  (die Pipeline legt die Jar nach jedem grünen Push auf `main` dort ab).

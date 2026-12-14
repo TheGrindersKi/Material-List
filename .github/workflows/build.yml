@@ -63,6 +63,44 @@ jobs:
           git commit -q -m "Screenshots ${GITHUB_SHA}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" ci-screenshots
 
+  downloads:
+    # Nach jedem gruenen Push auf main: gepruefte Jar direkt herunterladbar auf dem Branch "downloads"
+    # (Link: https://github.com/<repo>/raw/downloads/material-list-<version>.jar)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    needs: [build, client-gametest]
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Artifacts
+          path: libs
+      - name: publish jar to branch downloads
+        run: |
+          jar=$(ls libs/*.jar | grep -v -- '-sources' | head -1)
+          name=$(basename "$jar")
+          url="https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git"
+          if git clone -q --depth 1 -b downloads "$url" dl 2>/dev/null; then
+            cd dl
+          else
+            mkdir dl && cd dl && git init -q -b downloads
+          fi
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          cp "../$jar" "$name"
+          cp "../$jar" material-list-latest.jar
+          {
+            echo "# Downloads"
+            echo
+            echo "Neueste Version: [material-list-latest.jar](material-list-latest.jar) (gerade: $name)"
+            echo
+            echo "Alle Versionen:"
+            echo
+            ls material-list-[0-9]*.jar | sort -V -r | sed 's/.*/- [&](&)/'
+          } > README.md
+          git add -A
+          git commit -q -m "$name (${GITHUB_SHA})" || exit 0
+          git push -q "$url" downloads
+
   release:
     # Bei einem Versions-Tag (z. B. v0.1.0) wird die geprüfte Jar als GitHub-Release veröffentlicht
     if: startsWith(github.ref, 'refs/tags/v')

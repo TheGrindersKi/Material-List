@@ -10,8 +10,9 @@ Dazu kommt ein Rechner für Stacks und Shulkerboxen. Auf dem Server muss nichts 
 
 1. Fabric Loader 0.20.1 für Minecraft 26.3 installieren.
 2. Fabric API 0.169.0+26.3 und `material-list-<version>.jar` in den `mods`-Ordner legen.
-   Die Jar gibt es unter [Releases](../../releases) oder nach jedem Push unter
-   [Actions](../../actions) → letzter grüner Lauf → „Artifacts“.
+   Direkter Download der neuesten Version:
+   [material-list-latest.jar](https://github.com/TheGrindersKi/Material-List/raw/downloads/material-list-latest.jar)
+   (alle Versionen auf dem Branch [downloads](../../tree/downloads)).
 3. Fertig. Der Server (Paper) braucht nichts davon.
 
 ## Bedienung
