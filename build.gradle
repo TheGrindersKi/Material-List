@@ -25,8 +25,9 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
 	// nur zum Kompilieren: die Mod laeuft auch ohne Litematica
-	compileOnly "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version}:${project.litematica_version}"
-	compileOnly "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}"
+	// (ohne transitive Abhaengigkeiten: die liegen bei Litematica schon in der Jar)
+	compileOnly "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version}:${project.litematica_version}", { transitive = false }
+	compileOnly "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}", { transitive = false }
 	compileOnly "com.google.code.findbugs:jsr305:3.0.2"
 
 	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
@@ -71,6 +72,6 @@ fabricApi {
 
 // Ingame-Test mit echter Litematica (der Quellsatz "gametest" entsteht erst in configureTests oben)
 dependencies {
-	gametestImplementation "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version}:${project.litematica_version}"
-	gametestImplementation "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}"
+	gametestImplementation "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version}:${project.litematica_version}", { transitive = false }
+	gametestImplementation "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}", { transitive = false }
 }
