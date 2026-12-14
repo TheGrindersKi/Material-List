@@ -28,11 +28,6 @@ dependencies {
 	compileOnly "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version}:${project.litematica_version}"
 	compileOnly "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}"
 	compileOnly "com.google.code.findbugs:jsr305:3.0.2"
-	// im Ingame-Test mit echter Litematica
-	gametestRuntimeOnly "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version}:${project.litematica_version}"
-	gametestRuntimeOnly "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}"
-	gametestCompileOnly "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version}:${project.litematica_version}"
-	gametestCompileOnly "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}"
 
 	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
 	testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -72,4 +67,10 @@ fabricApi {
 		enableClientGameTests = true
 		eula = true // Zustimmung zur Minecraft-EULA, nur fuer die Testlaeufe
 	}
+}
+
+// Ingame-Test mit echter Litematica (der Quellsatz "gametest" entsteht erst in configureTests oben)
+dependencies {
+	gametestImplementation "fi.dy.masa.litematica:litematica-fabric-${project.minecraft_version}:${project.litematica_version}"
+	gametestImplementation "fi.dy.masa.malilib:malilib-fabric-${project.minecraft_version}:${project.malilib_version}"
 }
