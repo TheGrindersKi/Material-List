@@ -72,7 +72,25 @@ Stackgröße 64, 16 oder 1 wählbar.
 
 ![Rechner](docs/screenshots/calculator.png)
 
-### 5. Einstellungen
+### 5. Abgleich mit Litematica (optional)
+
+Ist Litematica installiert, erscheint im Hauptfenster oben rechts ein Knopf:
+
+- **Litematica …** verknüpft die Liste mit einer geladenen Platzierung.
+- **Abgleichen** zählt danach alle richtig gesetzten Blöcke der Platzierung als erledigt. Die Zahlen
+  sind dieselben wie in Litematicas eigener Materialliste: falsche Blöcke zählen nicht, und der
+  Abgleich wartet, bis alle Chunks der Platzierung geladen sind (also in der Nähe der Baustelle
+  bleiben). Umschalt+Klick wählt eine andere Platzierung.
+- Die Tabelle bekommt die Spalte **Verbaut**. Noch zu sammeln ist dann
+  benötigt − verbaut − in Sammelkisten.
+- Im Import-Fenster erstellt **Aus Litematica …** eine Liste direkt aus einer Platzierung, ganz
+  ohne Export.
+- Für den Abgleich per Taste gibt es unter Steuerung „Liste mit Litematica abgleichen“
+  (ohne Vorbelegung).
+
+![Abgleich](docs/screenshots/synced.png)
+
+### 6. Einstellungen
 
 Im Hauptfenster unten **Einstellungen …**. Für die Übersicht oben links:
 

@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.4.0
+- Abgleich mit Litematica (optional, nur wenn Litematica installiert ist): Eine Liste lässt sich
+  mit einer geladenen Platzierung verknüpfen. **Abgleichen** im Hauptfenster zählt bereits richtig
+  gesetzte Blöcke als erledigt (wie Litematicas eigene Materialliste, wartet auf alle Chunks).
+- Neue Spalte „Verbaut“ im Hauptfenster; Tooltip zeigt verbaut und in Kisten getrennt.
+- Neu im Import-Fenster: **Aus Litematica …** erstellt eine Liste direkt aus einer Platzierung,
+  ohne Export, gleich verknüpft und abgeglichen.
+- Neue Taste „Liste mit Litematica abgleichen“ (ohne Vorbelegung, unter Steuerung einstellbar).
+
 ## 0.3.0
 - Kistenansicht: Das Panel neben Kisten lässt sich ein- und ausschalten, in den Einstellungen
   oder direkt in der Kiste (× blendet aus, + blendet wieder ein).

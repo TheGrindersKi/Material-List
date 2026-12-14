@@ -1,15 +1,24 @@
 package io.github.thegrinderski.materiallist.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import fi.dy.masa.litematica.data.DataManager;
+import fi.dy.masa.litematica.schematic.LitematicaSchematic;
+import fi.dy.masa.litematica.schematic.placement.SchematicPlacement;
+import fi.dy.masa.litematica.selection.AreaSelection;
+import fi.dy.masa.litematica.selection.Box;
 import io.github.thegrinderski.materiallist.ItemNames;
 import io.github.thegrinderski.materiallist.MaterialListClient;
 import io.github.thegrinderski.materiallist.ModState;
+import io.github.thegrinderski.materiallist.SchematicSync;
+import io.github.thegrinderski.materiallist.compat.SchematicSource;
+import io.github.thegrinderski.materiallist.compat.Schematics;
 import io.github.thegrinderski.materiallist.core.ClientSettings;
 import io.github.thegrinderski.materiallist.core.MaterialProject;
 import io.github.thegrinderski.materiallist.mixin.AbstractContainerScreenAccessor;
 import io.github.thegrinderski.materiallist.ui.CalculatorScreen;
 import io.github.thegrinderski.materiallist.ui.ImportScreen;
 import io.github.thegrinderski.materiallist.ui.MainScreen;
+import io.github.thegrinderski.materiallist.ui.PlacementScreen;
 import io.github.thegrinderski.materiallist.ui.SettingsScreen;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -224,6 +233,67 @@ public class MaterialListClientGameTest implements FabricClientGameTest {
 			context.runOnClient(mc -> ModState.settings().hideDone = true);
 			context.waitTicks(2);
 			context.takeScreenshot("17-hud-hide-done");
+
+			// 8e) Litematica: Schematic aus der Welt, platzieren, Bloecke entfernen, abgleichen
+			server.runCommand("fill 3 100 -5 5 100 -3 minecraft:stone_bricks");
+			server.runCommand("setblock 3 101 -5 minecraft:glass");
+			server.runCommand("setblock 4 101 -5 minecraft:glass");
+			context.waitTicks(10);
+			context.runOnClient(mc -> {
+				AreaSelection area = new AreaSelection();
+				area.addSubRegionBox(new Box(new BlockPos(3, 100, -5), new BlockPos(5, 101, -3), "main"), false);
+				area.setExplicitOrigin(new BlockPos(3, 100, -5));
+				LitematicaSchematic schem = LitematicaSchematic.createFromWorld(mc.level, area,
+						new LitematicaSchematic.SchematicSaveInfo(false, true), "gametest", s -> MaterialListClient.LOGGER.info("Litematica: {}", s));
+				check(schem != null, "Schematic konnte nicht erstellt werden");
+				SchematicPlacement pl = SchematicPlacement.createFor(schem, new BlockPos(3, 100, -5), "testbau.litematic", true, true);
+				DataManager.getSchematicPlacementManager().addSchematicPlacement(pl, false);
+			});
+			// 1 Steinziegel und 1 Glas wieder abbauen
+			server.runCommand("setblock 4 100 -4 minecraft:air");
+			server.runCommand("setblock 3 101 -5 minecraft:air");
+			context.waitTicks(60);
+			check(context.computeOnClient(mc -> Schematics.available()), "Litematica-Anbindung nicht verfuegbar");
+
+			context.setScreen(() -> new PlacementScreen(new MainScreen(null), PlacementScreen.Mode.LINK, pl -> { }));
+			context.waitTicks(5);
+			context.takeScreenshot("18-placement-pick");
+			context.setScreen(() -> null);
+
+			context.runOnClient(mc -> {
+				MaterialProject p = ModState.store().active();
+				SchematicSource.Placement pl = Schematics.get().placements().get(0);
+				SchematicSync.link(p, pl);
+				check(SchematicSync.start(p), "Abgleich startet nicht");
+			});
+			context.waitFor(mc -> !SchematicSync.isRunning(ModState.store().active()), 1200);
+			long placedBricks = context.computeOnClient(mc -> ModState.store().active().placedCount("minecraft:stone_bricks"));
+			long placedGlass = context.computeOnClient(mc -> ModState.store().active().placedCount("minecraft:glass"));
+			MaterialListClient.LOGGER.info("GAMETEST Abgleich: Steinziegel={} Glas={}", placedBricks, placedGlass);
+			check(placedBricks == 8, "8 Steinziegel sollten verbaut sein, sind " + placedBricks);
+			check(placedGlass == 1, "1 Glas sollte verbaut sein, ist " + placedGlass);
+			context.setScreen(() -> new MainScreen(null));
+			context.waitTicks(5);
+			context.takeScreenshot("19-main-synced");
+			context.setScreen(() -> null);
+
+			// Liste direkt aus der Platzierung erstellen
+			int before = context.computeOnClient(mc -> ModState.store().projects.size());
+			context.runOnClient(mc -> SchematicSync.createFrom(Schematics.get().placements().get(0), x -> { }));
+			context.waitFor(mc -> ModState.store().projects.size() == before + 1, 1200);
+			String created = context.computeOnClient(mc -> {
+				MaterialProject p = ModState.store().active();
+				StringBuilder sb = new StringBuilder(p.name).append(": ");
+				p.requirements.forEach(r -> sb.append(r.itemId).append('=').append(r.needed).append('/').append(p.placedCount(r.itemId)).append("; "));
+				return sb.toString();
+			});
+			MaterialListClient.LOGGER.info("GAMETEST Neue Liste: {}", created);
+			check(created.contains("minecraft:stone_bricks=9/8"), "Neue Liste falsch: " + created);
+			check(created.contains("minecraft:glass=2/1"), "Neue Liste falsch: " + created);
+			context.setScreen(() -> new MainScreen(null));
+			context.waitTicks(5);
+			context.takeScreenshot("20-main-from-litematica");
+			context.setScreen(() -> null);
 
 			// 9) Kompakte Darstellung bei grosser GUI-Skalierung
 			context.runOnClient(mc -> mc.options.guiScale().set(4));

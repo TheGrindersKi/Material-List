@@ -34,6 +34,7 @@ public class MaterialListClient implements ClientModInitializer {
 	private static KeyMapping linkKey;
 	private static KeyMapping hudKey;
 	private static KeyMapping calcKey;
+	private static KeyMapping syncKey;
 
 	/** Taste zum Verknuepfen der Kiste unter dem Fadenkreuz (auch fuer Tests). */
 	public static KeyMapping linkKey() {
@@ -51,6 +52,8 @@ public class MaterialListClient implements ClientModInitializer {
 		linkKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.materiallist.link", InputConstants.KEY_K, category));
 		hudKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.materiallist.hud", InputConstants.KEY_H, category));
 		calcKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.materiallist.calculator", InputConstants.KEY_N, category));
+		// ohne Vorbelegung: nur sinnvoll mit Litematica
+		syncKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.materiallist.sync", InputConstants.UNKNOWN.getValue(), category));
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			while (openKey.consumeClick()) {
@@ -58,6 +61,12 @@ public class MaterialListClient implements ClientModInitializer {
 			}
 			while (calcKey.consumeClick()) {
 				mc.gui.setScreen(new CalculatorScreen(null, 0, null));
+			}
+			while (syncKey.consumeClick()) {
+				var active = ModState.store().active();
+				if (active != null) {
+					SchematicSync.start(active);
+				}
 			}
 			while (linkKey.consumeClick()) {
 				ContainerTracker.toggleLookedAt(mc);

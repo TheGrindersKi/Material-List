@@ -4,6 +4,8 @@ import com.mojang.blaze3d.Blaze3D;
 import io.github.thegrinderski.materiallist.ItemNames;
 import io.github.thegrinderski.materiallist.MaterialListClient;
 import io.github.thegrinderski.materiallist.ModState;
+import io.github.thegrinderski.materiallist.SchematicSync;
+import io.github.thegrinderski.materiallist.compat.Schematics;
 import io.github.thegrinderski.materiallist.core.Importer;
 import io.github.thegrinderski.materiallist.core.Requirement;
 import java.io.IOException;
@@ -92,6 +94,18 @@ public class ImportScreen extends Screen {
 		importButton.active = preview != null;
 
 		int fy = height - 26;
+		boolean lite = Schematics.available();
+		int n = lite ? 4 : 3;
+		int bw = Math.min(100, (width - 16 - (n - 1) * 4) / n);
+		int fx = width / 2 - (n * bw + (n - 1) * 4) / 2;
+		if (lite) {
+			addRenderableWidget(Button.builder(Component.translatable("materiallist.button.from_litematica"), b ->
+					minecraft.gui.setScreen(new PlacementScreen(this, PlacementScreen.Mode.CREATE, pl -> {
+						minecraft.gui.setScreen(new MainScreen(null));
+						SchematicSync.createFrom(pl, created -> { });
+					}))).bounds(fx, fy, bw, 20).tooltip(Tooltip.create(Component.translatable("materiallist.tooltip.from_litematica"))).build());
+			fx += bw + 4;
+		}
 		addRenderableWidget(Button.builder(Component.translatable("materiallist.button.open_folder"), b -> {
 			try {
 				Files.createDirectories(importDir());
@@ -99,10 +113,12 @@ public class ImportScreen extends Screen {
 				// Ordner wird beim Oeffnen sonst nur nicht gefunden
 			}
 			Blaze3D.openPath(importDir());
-		}).bounds(width / 2 - 154, fy, 100, 20).tooltip(Tooltip.create(Component.translatable("materiallist.tooltip.open_folder"))).build());
+		}).bounds(fx, fy, bw, 20).tooltip(Tooltip.create(Component.translatable("materiallist.tooltip.open_folder"))).build());
+		fx += bw + 4;
 		addRenderableWidget(Button.builder(Component.translatable("materiallist.button.refresh"), b -> rebuildWidgets())
-				.bounds(width / 2 - 50, fy, 100, 20).build());
-		addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose()).bounds(width / 2 + 54, fy, 100, 20).build());
+				.bounds(fx, fy, bw, 20).build());
+		fx += bw + 4;
+		addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose()).bounds(fx, fy, bw, 20).build());
 	}
 
 	private void scanFiles() {

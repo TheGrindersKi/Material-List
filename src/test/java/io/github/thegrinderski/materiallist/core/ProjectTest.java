@@ -106,4 +106,55 @@ class ProjectTest {
 		assertTrue(s.projects.isEmpty());
 		assertNull(s.active());
 	}
+
+	@Test
+	void placedBlocksCountTowardsProgress() {
+		MaterialProject p = new MaterialProject("Test");
+		p.requirements.add(new Requirement("Bruchstein", "minecraft:cobblestone", 100));
+		p.requirements.add(new Requirement("Laterne", "minecraft:lantern", 10));
+		ChestRef a = new ChestRef("minecraft:overworld", 0, 64, 0, null);
+		a.contents.put("minecraft:cobblestone", 30L);
+		p.chests.add(a);
+		java.util.Map<String, long[]> sync = new java.util.HashMap<>();
+		sync.put("minecraft:cobblestone", new long[] {100, 40}); // 60 verbaut
+		sync.put("minecraft:lantern", new long[] {10, 10}); // nichts verbaut
+		sync.put("minecraft:stone", new long[] {5, 0}); // nicht in der Liste: stoert nicht
+		p.applySync(sync, 1234L);
+		assertEquals(60, p.placedCount("minecraft:cobblestone"));
+		assertEquals(0, p.placedCount("minecraft:lantern"));
+		assertEquals(1234L, p.syncedAt);
+		assertEquals(30, p.collected("minecraft:cobblestone"), "Kisten zaehlen weiter getrennt");
+		assertEquals(90.0 / 110.0, p.progress(), 1e-9);
+		// erneuter Abgleich ersetzt den alten Stand
+		sync.put("minecraft:cobblestone", new long[] {100, 0});
+		p.applySync(sync, 2000L);
+		assertEquals(100, p.placedCount("minecraft:cobblestone"));
+		assertEquals(1, p.completeCount());
+	}
+
+	@Test
+	void placementLinkSurvivesSaveAndLoad(@TempDir Path dir) throws Exception {
+		ProjectStore store = new ProjectStore();
+		MaterialProject p = new MaterialProject("Bahnhof");
+		p.placement = new MaterialProject.PlacementLink("abc", "bahnhof.litematic", 1, 64, -3);
+		p.placed.put("minecraft:cobblestone", 42L);
+		p.syncedAt = 99L;
+		store.projects.add(p);
+		Path f = dir.resolve("s.json");
+		store.save(f);
+		MaterialProject loaded = ProjectStore.load(f).projects.get(0);
+		assertEquals("abc", loaded.placement.key);
+		assertEquals(-3, loaded.placement.z);
+		assertEquals(42L, loaded.placedCount("minecraft:cobblestone"));
+		assertEquals(99L, loaded.syncedAt);
+	}
+
+	@Test
+	void oldFilesWithoutPlacementStillLoad(@TempDir Path dir) throws Exception {
+		Path f = dir.resolve("alt.json");
+		Files.writeString(f, "{\"projects\":[{\"id\":\"x\",\"name\":\"Alt\",\"requirements\":[],\"chests\":[]}]}");
+		MaterialProject loaded = ProjectStore.load(f).projects.get(0);
+		assertNull(loaded.placement);
+		assertEquals(0, loaded.placedCount("minecraft:cobblestone"));
+	}
 }

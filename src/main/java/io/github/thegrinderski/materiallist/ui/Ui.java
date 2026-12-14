@@ -97,4 +97,22 @@ public final class Ui {
 	public static boolean inside(double mx, double my, int x, int y, int w, int h) {
 		return mx >= x && mx < x + w && my >= y && my < y + h;
 	}
+
+	/** "gerade eben", "vor 5 Min", "vor 2 Std" oder Datum; 0 = "noch nie". */
+	public static String ago(long millis) {
+		if (millis <= 0) {
+			return net.minecraft.network.chat.Component.translatable("materiallist.time.never").getString();
+		}
+		long min = (System.currentTimeMillis() - millis) / 60000L;
+		if (min < 1) {
+			return net.minecraft.network.chat.Component.translatable("materiallist.time.now").getString();
+		}
+		if (min < 60) {
+			return net.minecraft.network.chat.Component.translatable("materiallist.time.minutes", min).getString();
+		}
+		if (min < 24 * 60) {
+			return net.minecraft.network.chat.Component.translatable("materiallist.time.hours", min / 60).getString();
+		}
+		return new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm").format(new java.util.Date(millis));
+	}
 }

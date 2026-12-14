@@ -16,6 +16,32 @@ public final class MaterialProject {
 	public long createdAt;
 	public List<Requirement> requirements = new ArrayList<>();
 	public List<ChestRef> chests = new ArrayList<>();
+	/** Verknuepfte Litematica-Platzierung, oder {@code null}. */
+	public PlacementLink placement;
+	/** Beim letzten Abgleich bereits richtig verbaute Menge je Item. */
+	public Map<String, Long> placed = new HashMap<>();
+	/** Zeitpunkt des letzten Abgleichs (ms), 0 = nie. */
+	public long syncedAt;
+
+	/** Verweis auf eine Litematica-Platzierung: Schluessel (Hash oder Name+Ursprung), Name und Ursprung. */
+	public static final class PlacementLink {
+		public String key;
+		public String name;
+		public int x;
+		public int y;
+		public int z;
+
+		public PlacementLink() {
+		}
+
+		public PlacementLink(String key, String name, int x, int y, int z) {
+			this.key = key;
+			this.name = name;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+		}
+	}
 
 	public MaterialProject() {
 	}
@@ -45,6 +71,36 @@ public final class MaterialProject {
 		return totals;
 	}
 
+	/** Verbaute Menge eines Items laut letztem Abgleich. */
+	public long placedCount(String itemId) {
+		return itemId == null || placed == null ? 0 : placed.getOrDefault(itemId, 0L);
+	}
+
+	/** Vorhanden je Item: in Sammelkisten plus bereits verbaut. */
+	public Map<String, Long> haveTotals() {
+		Map<String, Long> totals = collectedTotals();
+		if (placed != null) {
+			placed.forEach((k, v) -> totals.merge(k, v, Long::sum));
+		}
+		return totals;
+	}
+
+	/**
+	 * Uebernimmt das Ergebnis eines Abgleichs: verbaut = gesamt - fehlt (je Item, nie negativ).
+	 * Items, die in der Platzierung nicht vorkommen, gelten als nicht verbaut.
+	 */
+	public void applySync(Map<String, long[]> totalAndMissing, long now) {
+		Map<String, Long> result = new HashMap<>();
+		totalAndMissing.forEach((id, tm) -> {
+			long done = Math.max(0, tm[0] - tm[1]);
+			if (done > 0) {
+				result.merge(id, done, Long::sum);
+			}
+		});
+		placed = result;
+		syncedAt = now;
+	}
+
 	public ChestRef findChest(String dim, int x, int y, int z) {
 		for (ChestRef chest : chests) {
 			if (chest.covers(dim, x, y, z)) {
@@ -54,9 +110,9 @@ public final class MaterialProject {
 		return null;
 	}
 
-	/** Gesamtfortschritt 0..1: gesammelte Menge (je Item hoechstens die benoetigte) durch benoetigte Menge. */
+	/** Gesamtfortschritt 0..1: gesammelte und verbaute Menge (je Item hoechstens die benoetigte) durch benoetigte Menge. */
 	public double progress() {
-		Map<String, Long> totals = collectedTotals();
+		Map<String, Long> totals = haveTotals();
 		long need = 0;
 		long have = 0;
 		for (Requirement r : requirements) {
@@ -70,7 +126,7 @@ public final class MaterialProject {
 
 	/** Anzahl der Zeilen, die vollstaendig gesammelt sind. */
 	public int completeCount() {
-		Map<String, Long> totals = collectedTotals();
+		Map<String, Long> totals = haveTotals();
 		int done = 0;
 		for (Requirement r : requirements) {
 			if (r.itemId != null && totals.getOrDefault(r.itemId, 0L) >= r.needed) {

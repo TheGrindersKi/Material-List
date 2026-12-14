@@ -1,6 +1,8 @@
 package io.github.thegrinderski.materiallist.ui;
 
 import io.github.thegrinderski.materiallist.ModState;
+import io.github.thegrinderski.materiallist.SchematicSync;
+import io.github.thegrinderski.materiallist.compat.Schematics;
 import io.github.thegrinderski.materiallist.core.MaterialProject;
 import io.github.thegrinderski.materiallist.core.ProjectStore;
 import java.nio.file.Path;
@@ -28,6 +30,10 @@ public class MainScreen extends Screen {
 	private int scroll;
 	private int listScroll;
 	private boolean confirmDelete;
+	/** Knopf "Abgleichen" (nur mit Litematica), sonst {@code null}. */
+	private Button syncButton;
+	private long seenSyncedAt;
+	private String seenActiveId;
 	private List<Rows.Row> rows = new ArrayList<>();
 
 	// Layout
@@ -59,6 +65,7 @@ public class MainScreen extends Screen {
 		tableY = top + 70;
 
 		MaterialProject active = store().active();
+		seenActiveId = active == null ? null : active.id;
 		int bw = (leftW - 4) / 2;
 		int by = bottom - 44;
 		addRenderableWidget(Button.builder(Component.translatable("materiallist.button.import"), b -> minecraft.gui.setScreen(new ImportScreen(this)))
@@ -85,6 +92,15 @@ public class MainScreen extends Screen {
 		}).bounds(leftX + bw + 4, by + 24, bw, 20).build());
 		rename.active = active != null;
 		delete.active = active != null;
+
+		// Abgleich mit Litematica (nur wenn installiert)
+		syncButton = null;
+		if (active != null && Schematics.available()) {
+			int sw = Math.max(70, Math.min(120, rightW / 3));
+			syncButton = addRenderableWidget(Button.builder(Component.empty(), b -> onSyncClicked())
+					.bounds(rightX + rightW - sw - 6, top + 5, sw, 20).build());
+			updateSyncButton();
+		}
 
 		// Suche, Filter, Sortierung (nur wenn eine Liste offen ist)
 		if (active != null) {
@@ -152,8 +168,56 @@ public class MainScreen extends Screen {
 		return Math.max(1, (bottom - 50 - (top + 16)) / LIST_ROW_H);
 	}
 
+	private void onSyncClicked() {
+		MaterialProject p = store().active();
+		if (p == null) {
+			return;
+		}
+		if (p.placement == null || minecraft.hasShiftDown()) {
+			minecraft.gui.setScreen(new PlacementScreen(this, PlacementScreen.Mode.LINK, pl -> {
+				SchematicSync.link(p, pl);
+				SchematicSync.start(p);
+			}));
+			return;
+		}
+		SchematicSync.start(p);
+		updateSyncButton();
+	}
+
+	private void updateSyncButton() {
+		MaterialProject p = store().active();
+		if (syncButton == null || p == null) {
+			return;
+		}
+		boolean running = SchematicSync.isRunning(p);
+		syncButton.active = !running;
+		if (running) {
+			syncButton.setMessage(Component.translatable("materiallist.sync.button_running"));
+			syncButton.setTooltip(Tooltip.create(Component.translatable("materiallist.sync.tooltip_running")));
+		} else if (p.placement == null) {
+			syncButton.setMessage(Component.translatable("materiallist.sync.button_link"));
+			syncButton.setTooltip(Tooltip.create(Component.translatable("materiallist.sync.tooltip_link")));
+		} else {
+			syncButton.setMessage(Component.translatable("materiallist.sync.button"));
+			syncButton.setTooltip(Tooltip.create(Component.translatable("materiallist.sync.tooltip",
+					p.placement.name, p.placement.x, p.placement.y, p.placement.z, Ui.ago(p.syncedAt))));
+		}
+	}
+
 	@Override
 	public void tick() {
+		MaterialProject active = store().active();
+		String activeId = active == null ? null : active.id;
+		if (!java.util.Objects.equals(activeId, seenActiveId)) {
+			// z. B. neue Liste aus Litematica fertig: Bedienelemente neu aufbauen
+			seenActiveId = activeId;
+			rebuildWidgets();
+		}
+		updateSyncButton();
+		if (active != null && active.syncedAt != seenSyncedAt) {
+			seenSyncedAt = active.syncedAt;
+			refreshRows();
+		}
 		// Kisten koennen sich waehrend das Fenster offen ist nicht aendern, aber andere Fenster koennten Daten geaendert haben
 		if (minecraft.level != null && minecraft.level.getGameTime() % 20 == 0) {
 			refreshRows();
@@ -213,24 +277,43 @@ public class MainScreen extends Screen {
 			return;
 		}
 		// Kopf: Name, Kennzahlen, Gesamtfortschritt
-		g.text(font, Ui.fit(font, p.name, rightW - 12), rightX + 6, top + 6, Ui.TEXT);
+		int headW = rightW - 12 - (syncButton != null ? syncButton.getWidth() + 6 : 0);
+		g.text(font, Ui.fit(font, p.name, headW), rightX + 6, top + 6, Ui.TEXT);
 		int done = p.completeCount();
-		Component info = Component.translatable("materiallist.info", done, p.requirements.size(), p.chests.size());
-		g.text(font, info, rightX + 6, top + 18, Ui.MUTED);
+		String info = Component.translatable("materiallist.info", done, p.requirements.size(), p.chests.size()).getString();
+		if (p.placement != null) {
+			info += "  \u00B7  " + Component.translatable("materiallist.info.synced", Ui.ago(p.syncedAt)).getString();
+		}
+		g.text(font, Ui.fit(font, info, headW), rightX + 6, top + 18, Ui.MUTED);
 		Ui.barWithText(g, font, rightX + 6, top + 30, rightW - 12, 12, p.progress());
 
-		// Tabellenkopf: Spaltenbreiten passen sich der Fensterbreite an
-		int numW = Math.max(font.width("88.888"), font.width(Component.translatable("materiallist.col.have").getString())) + 8;
+		// Tabellenkopf: Spalten von rechts nach links, je nach Platz (Fehlt und Benoetigt immer)
+		boolean linked = p.placement != null || !p.placed.isEmpty();
+		int numW = Math.max(font.width("88.888"), Math.max(font.width(Component.translatable("materiallist.col.have").getString()),
+				font.width(Component.translatable("materiallist.col.placed").getString()))) + 8;
 		int edge = rightX + rightW - 10;
-		boolean showHave = rightW - 26 - 3 * numW >= 70;
-		int colMissR = edge;
-		int colHaveR = edge - numW;
-		int colNeedR = showHave ? edge - 2 * numW : edge - numW;
 		int colName = rightX + 26;
+		int room = rightW - 26 - 70;
+		boolean showHave = room >= 3 * numW;
+		boolean showPlaced = linked && room >= (showHave ? 4 : 3) * numW;
+		int colMissR = edge;
+		int x = edge - numW;
+		int colHaveR = showHave ? x : 0;
+		if (showHave) {
+			x -= numW;
+		}
+		int colPlacedR = showPlaced ? x : 0;
+		if (showPlaced) {
+			x -= numW;
+		}
+		int colNeedR = x;
 		int nameW = colNeedR - numW - colName;
 		Ui.header(g, rightX, tableY, rightW, 13);
 		g.text(font, Component.translatable("materiallist.col.item"), colName, tableY + 3, Ui.MUTED);
 		rightText(g, Component.translatable("materiallist.col.needed").getString(), colNeedR, tableY + 3, Ui.MUTED);
+		if (showPlaced) {
+			rightText(g, Component.translatable("materiallist.col.placed").getString(), colPlacedR, tableY + 3, Ui.MUTED);
+		}
 		if (showHave) {
 			rightText(g, Component.translatable("materiallist.col.have").getString(), colHaveR, tableY + 3, Ui.MUTED);
 		}
@@ -256,8 +339,11 @@ public class MainScreen extends Screen {
 			// kleiner Fortschrittsbalken unter dem Namen
 			Ui.bar(g, colName, y + 13, Math.max(20, Math.min(80, nameW)), 3, r.fraction());
 			rightText(g, Ui.num(r.req().needed), colNeedR, y + 6, Ui.TEXT);
+			if (showPlaced) {
+				rightText(g, Ui.num(r.placed()), colPlacedR, y + 6, r.placed() > 0 ? Ui.ACCENT : Ui.MUTED);
+			}
 			if (showHave) {
-				rightText(g, Ui.num(r.have()), colHaveR, y + 6, Ui.colorFor(r.have(), r.req().needed));
+				rightText(g, Ui.num(r.inChests()), colHaveR, y + 6, Ui.colorFor(r.have(), r.req().needed));
 			}
 			if (r.req().itemId == null) {
 				rightText(g, "?", colMissR, y + 6, Ui.RED);
@@ -313,9 +399,13 @@ public class MainScreen extends Screen {
 		}
 		int ss = r.stackSize();
 		lines.add(Component.translatable("materiallist.tooltip.needed", Ui.num(r.req().needed), Ui.stacks(r.req().needed, ss)).withColor(Ui.TEXT));
-		lines.add((r.have() > 0
-				? Component.translatable("materiallist.tooltip.have", Ui.num(r.have()), Ui.stacks(r.have(), ss))
+		long chests = r.inChests();
+		lines.add((chests > 0
+				? Component.translatable("materiallist.tooltip.have", Ui.num(chests), Ui.stacks(chests, ss))
 				: Component.translatable("materiallist.tooltip.have_none")).withColor(Ui.colorFor(r.have(), r.req().needed)));
+		if (r.placed() > 0) {
+			lines.add(Component.translatable("materiallist.tooltip.placed", Ui.num(r.placed()), Ui.stacks(r.placed(), ss)).withColor(Ui.ACCENT));
+		}
 		if (r.missing() > 0) {
 			lines.add(Component.translatable("materiallist.tooltip.missing", Ui.num(r.missing()), Ui.stacks(r.missing(), ss)).withColor(Ui.RED));
 		}

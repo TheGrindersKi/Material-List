@@ -16,7 +16,15 @@ public final class Rows {
 
 	public enum Sort { MISSING, NAME, NEEDED }
 
-	public record Row(Requirement req, String name, ItemStack stack, long have, long missing, int stackSize) {
+	/**
+	 * Eine Zeile. {@code have} = in Sammelkisten + verbaut, {@code placed} = davon verbaut
+	 * (laut letztem Abgleich mit Litematica).
+	 */
+	public record Row(Requirement req, String name, ItemStack stack, long have, long placed, long missing, int stackSize) {
+		public long inChests() {
+			return have - placed;
+		}
+
 		public boolean done() {
 			return req.itemId != null && missing == 0;
 		}
@@ -37,10 +45,11 @@ public final class Rows {
 		Map<String, Long> totals = p.collectedTotals();
 		String q = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
 		for (Requirement r : p.requirements) {
-			long have = r.itemId == null ? 0 : totals.getOrDefault(r.itemId, 0L);
+			long placed = p.placedCount(r.itemId);
+			long have = r.itemId == null ? 0 : totals.getOrDefault(r.itemId, 0L) + placed;
 			long missing = Math.max(0, r.needed - have);
 			String name = ItemNames.displayName(r.itemId, r.name);
-			Row row = new Row(r, name, ItemNames.stack(r.itemId), have, missing, ItemNames.maxStackSize(r.itemId));
+			Row row = new Row(r, name, ItemNames.stack(r.itemId), have, placed, missing, ItemNames.maxStackSize(r.itemId));
 			if (filter == Filter.MISSING && row.done()) {
 				continue;
 			}

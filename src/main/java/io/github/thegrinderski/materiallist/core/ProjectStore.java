@@ -99,6 +99,9 @@ public final class ProjectStore {
 				if (p.chests == null) {
 					p.chests = new ArrayList<>();
 				}
+				if (p.placed == null) {
+					p.placed = new java.util.HashMap<>();
+				}
 			}
 			return store;
 		} catch (JsonParseException e) {
