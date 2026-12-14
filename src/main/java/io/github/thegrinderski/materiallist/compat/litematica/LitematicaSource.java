@@ -1,8 +1,11 @@
 package io.github.thegrinderski.materiallist.compat.litematica;
 
+import fi.dy.masa.litematica.config.Configs;
 import fi.dy.masa.litematica.data.DataManager;
 import fi.dy.masa.litematica.materials.MaterialListEntry;
 import fi.dy.masa.litematica.materials.MaterialListPlacement;
+import fi.dy.masa.litematica.scheduler.TaskScheduler;
+import fi.dy.masa.litematica.scheduler.tasks.TaskCountBlocksPlacement;
 import fi.dy.masa.litematica.schematic.placement.SchematicPlacement;
 import io.github.thegrinderski.materiallist.compat.SchematicSource;
 import java.util.ArrayList;
@@ -36,7 +39,9 @@ public final class LitematicaSource implements SchematicSource {
 		}
 		MaterialListPlacement list = new MaterialListPlacement(placement);
 		list.setCompletionListener(() -> Minecraft.getInstance().execute(() -> onDone.accept(convert(list.getMaterialsAll()))));
-		list.reCreateMaterialList();
+		// wie MaterialListPlacement.reCreateMaterialList(), nur ohne Litematicas Hinweisfenster
+		boolean ignoreState = Configs.Generic.MATERIAL_LIST_IGNORE_STATE.getBooleanValue();
+		TaskScheduler.getInstanceClient().scheduleTask(new TaskCountBlocksPlacement(placement, list, ignoreState), 20);
 		return true;
 	}
 

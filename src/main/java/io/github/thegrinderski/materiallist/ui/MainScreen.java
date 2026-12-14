@@ -282,7 +282,11 @@ public class MainScreen extends Screen {
 		int done = p.completeCount();
 		String info = Component.translatable("materiallist.info", done, p.requirements.size(), p.chests.size()).getString();
 		if (p.placement != null) {
-			info += "  \u00B7  " + Component.translatable("materiallist.info.synced", Ui.ago(p.syncedAt)).getString();
+			// Abgleich-Stand nur, wenn er ganz passt (sonst steht er im Tooltip des Knopfs)
+			String withSync = info + "  \u00B7  " + Component.translatable("materiallist.info.synced", Ui.ago(p.syncedAt)).getString();
+			if (font.width(withSync) <= headW) {
+				info = withSync;
+			}
 		}
 		g.text(font, Ui.fit(font, info, headW), rightX + 6, top + 18, Ui.MUTED);
 		Ui.barWithText(g, font, rightX + 6, top + 30, rightW - 12, 12, p.progress());
